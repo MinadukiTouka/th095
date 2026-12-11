@@ -3,6 +3,7 @@
 #include <SDL.h>
 #include <dinput.h>
 #include <dsound.h>
+#include <jni.h>
 
 #include <android/log.h>
 #include <dlfcn.h>
@@ -14,6 +15,7 @@
 #include <math.h>
 #include <map>
 #include <new>
+#include <set>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -268,85 +270,142 @@ bool FillFindData(FindHandle *handle, WIN32_FIND_DATAA *data)
     return true;
 }
 
+// TH10-style touch policy: drag anywhere for relative movement, two fingers
+// hold the normal low speed (X), and either black bar is the Z action area
+// (hold to charge, release to shoot). The Java overlay owns Esc.
 struct TouchState
 {
-    TouchState() : joystickId(-1), photoId(-1), aimId(-1), menuId(-1), enterId(-1),
-                   joyX(0.18f), joyY(0.78f),
-                   up(false), down(false), left(false), right(false) {}
-    SDL_FingerID joystickId, photoId, aimId, menuId, enterId;
-    float joyX, joyY;
-    bool up, down, left, right;
+    TouchState() : primary(-1), startX(0), startY(0), lastX(0), lastY(0),
+                   analogX(0), analogY(0), analogActive(false),
+                   barDown(false), barId(0), barDownTime(0),
+                   primaryDownTime(0), tapUntil(0), escapePulse(0) {}
+    std::set<SDL_FingerID> fingers;
+    SDL_FingerID primary;
+    float startX, startY, lastX, lastY;
+    float analogX, analogY;
+    bool analogActive;
+    bool barDown;
+    SDL_FingerID barId;
+    Uint32 barDownTime;
+    Uint32 primaryDownTime;
+    Uint32 tapUntil;
+    int escapePulse;
 };
 
 TouchState g_touch;
+int g_handedness = 1; // +1 right-handed (right bar), -1 left-handed
 
-extern "C" void th095_android_touch_visual(float *values)
+bool ScreenToPicture(float normalizedX, float normalizedY, float *x, float *y, bool *outside)
 {
-    if (values == NULL) return;
-    values[0] = g_touch.joyX;
-    values[1] = g_touch.joyY;
-    values[2] = g_touch.joystickId >= 0 ? 1.0f : 0.0f;
-    values[3] = g_touch.photoId >= 0 ? 1.0f : 0.0f;
-    values[4] = g_touch.aimId >= 0 ? 1.0f : 0.0f;
-    values[5] = g_touch.menuId >= 0 ? 1.0f : 0.0f;
-    values[6] = g_touch.enterId >= 0 ? 1.0f : 0.0f;
-    values[7] = 0.0f;
-}
-
-bool InsideCircle(float x, float y, float cx, float cy, float radius)
-{
-    const float dx = x - cx;
-    const float dy = y - cy;
-    return dx * dx + dy * dy <= radius * radius;
-}
-
-void UpdateJoystickDirection(float x, float y)
-{
-    g_touch.joyX = x;
-    g_touch.joyY = y;
-    g_touch.up = g_touch.down = g_touch.left = g_touch.right = false;
-    const float dx = x - 0.18f;
-    const float dy = y - 0.78f;
-    const float deadZone = 0.035f;
-    if (fabsf(dx) > deadZone) { g_touch.left = dx < 0.0f; g_touch.right = dx > 0.0f; }
-    if (fabsf(dy) > deadZone) { g_touch.up = dy < 0.0f; g_touch.down = dy > 0.0f; }
+    if (g_window == NULL) return false;
+    int drawableWidth = 0, drawableHeight = 0;
+    SDL_GL_GetDrawableSize(g_window, &drawableWidth, &drawableHeight);
+    if (drawableWidth <= 0 || drawableHeight <= 0) return false;
+    const float scale = fminf(drawableWidth / 640.0f, drawableHeight / 480.0f);
+    const float width = 640.0f * scale;
+    const float height = 480.0f * scale;
+    const float left = (drawableWidth - width) * 0.5f;
+    const float top = (drawableHeight - height) * 0.5f;
+    *x = (normalizedX * drawableWidth - left) / width;
+    *y = (normalizedY * drawableHeight - top) / height;
+    *outside = *x < 0.0f || *x > 1.0f || *y < 0.0f || *y > 1.0f;
+    return true;
 }
 
 void HandleTouchEvent(const SDL_Event &event)
 {
     if (event.type == SDL_FINGERDOWN)
     {
-        const SDL_FingerID id = event.tfinger.fingerId;
-        const float x = event.tfinger.x;
-        const float y = event.tfinger.y;
-        if (g_touch.menuId < 0 && InsideCircle(x, y, 0.94f, 0.07f, 0.06f)) g_touch.menuId = id;
-        else if (g_touch.enterId < 0 && InsideCircle(x, y, 0.50f, 0.93f, 0.06f)) g_touch.enterId = id;
-        else if (g_touch.photoId < 0 && InsideCircle(x, y, 0.86f, 0.80f, 0.09f)) g_touch.photoId = id;
-        else if (g_touch.aimId < 0 && InsideCircle(x, y, 0.68f, 0.88f, 0.075f)) g_touch.aimId = id;
-        else if (g_touch.joystickId < 0 && x < 0.45f && y > 0.55f)
+        float x = 0.0f, y = 0.0f;
+        bool outside = false;
+        if (!ScreenToPicture(event.tfinger.x, event.tfinger.y, &x, &y, &outside)) return;
+        if (outside)
         {
-            g_touch.joystickId = id;
-            UpdateJoystickDirection(x, y);
+            // Both black bars are the Z action area. Holding one charges the
+            // photo; releasing it takes the shot. This also provides the third
+            // speed when two fingers are already down (X + Z).
+            g_touch.barDown = true;
+            g_touch.barId = event.tfinger.fingerId;
+            g_touch.barDownTime = SDL_GetTicks();
+            return;
+        }
+        const SDL_FingerID id = event.tfinger.fingerId;
+        g_touch.fingers.insert(id);
+        if (g_touch.primary < 0)
+        {
+            g_touch.primary = id;
+            g_touch.startX = g_touch.lastX = x;
+            g_touch.startY = g_touch.lastY = y;
+            g_touch.analogX = g_touch.analogY = 0.0f;
+            g_touch.analogActive = true;
+            g_touch.primaryDownTime = SDL_GetTicks();
         }
     }
     else if (event.type == SDL_FINGERMOTION)
     {
-        if (event.tfinger.fingerId == g_touch.joystickId)
-            UpdateJoystickDirection(event.tfinger.x, event.tfinger.y);
+        if (event.tfinger.fingerId != g_touch.primary) return;
+        float x = 0.0f, y = 0.0f;
+        bool outside = false;
+        if (!ScreenToPicture(event.tfinger.x, event.tfinger.y, &x, &y, &outside)) return;
+        g_touch.analogX += (x - g_touch.lastX) * 640.0f;
+        g_touch.analogY += (y - g_touch.lastY) * 480.0f;
+        g_touch.lastX = x;
+        g_touch.lastY = y;
     }
     else if (event.type == SDL_FINGERUP)
     {
         const SDL_FingerID id = event.tfinger.fingerId;
-        if (id == g_touch.joystickId)
+        if (g_touch.barDown && id == g_touch.barId)
         {
-            g_touch.joystickId = -1;
-            g_touch.up = g_touch.down = g_touch.left = g_touch.right = false;
+            g_touch.barDown = false;
+            g_touch.barId = 0;
+            return;
         }
-        if (id == g_touch.photoId) g_touch.photoId = -1;
-        if (id == g_touch.aimId) g_touch.aimId = -1;
-        if (id == g_touch.menuId) g_touch.menuId = -1;
-        if (id == g_touch.enterId) g_touch.enterId = -1;
+        if (g_touch.barDown && g_touch.fingers.empty())
+        {
+            // Some input backends renumber the pointer between a synthetic
+            // DOWN/UP pair. If no playfield finger remains, do not leave Z
+            // latched forever.
+            g_touch.barDown = false;
+            g_touch.barId = 0;
+        }
+        g_touch.fingers.erase(id);
+        if (id == g_touch.primary)
+        {
+            const float dx = (g_touch.lastX - g_touch.startX) * 640.0f;
+            const float dy = (g_touch.lastY - g_touch.startY) * 480.0f;
+            // A short, stationary tap is a full-screen Z pulse for menus,
+            // dialogue and other non-combat screens. Holding still does not
+            // charge; the black bar is the charging surface.
+            if (g_touch.fingers.empty() &&
+                SDL_GetTicks() - g_touch.primaryDownTime < 250 &&
+                dx * dx + dy * dy < 24.0f * 24.0f)
+                g_touch.tapUntil = SDL_GetTicks() + 140;
+            g_touch.primary = -1;
+            g_touch.analogActive = false;
+            g_touch.analogX = g_touch.analogY = 0.0f;
+        }
     }
+}
+
+extern "C" bool th095_android_consume_analog_delta(float *deltaX, float *deltaY)
+{
+    if (deltaX != NULL) *deltaX = g_touch.analogX;
+    if (deltaY != NULL) *deltaY = g_touch.analogY;
+    g_touch.analogX = g_touch.analogY = 0.0f;
+    return g_touch.analogActive;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeTapEsc(JNIEnv *, jclass)
+{
+    g_touch.escapePulse = 3;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeSetHandedness(JNIEnv *, jclass, jint leftHanded)
+{
+    g_handedness = leftHanded != 0 ? -1 : 1;
 }
 
 void PumpSdlEvents(MSG *message, bool *hasMessage)
@@ -379,10 +438,23 @@ void PumpSdlEvents(MSG *message, bool *hasMessage)
         if (event.type == SDL_WINDOWEVENT &&
             event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
         {
+            g_touch.fingers.clear();
+            g_touch.primary = -1;
+            g_touch.barDown = false;
+            g_touch.barId = 0;
+            g_touch.tapUntil = 0;
             message->message = WM_ACTIVATEAPP;
             message->wParam = FALSE;
             *hasMessage = true;
             return;
+        }
+        if (event.type == SDL_APP_WILLENTERBACKGROUND)
+        {
+            g_touch.fingers.clear();
+            g_touch.primary = -1;
+            g_touch.barDown = false;
+            g_touch.barId = 0;
+            g_touch.tapUntil = 0;
         }
     }
 }
@@ -423,28 +495,49 @@ void FillKeyboard(BYTE *state, bool directInput)
         MAP_KEY(VK_RETURN, SDL_SCANCODE_RETURN);
     }
 #undef MAP_KEY
-    // Touch overlay: merge into the same key bitmap the game already polls.
+    // TH10-style touch: the first finger is a floating movement anchor, a
+    // touch/release pulse is Z (photo), two fingers hold X (aim), and the Java
+    // overlay/black-bar tap supplies Escape.
+    // Two fingers hold X (normal low speed). A third finger anywhere in the
+    // playfield adds Z, giving the TH095 third speed (X + Z). A short tap is
+    // the non-combat full-screen Z, and the black bar is the charging surface.
+    if (g_touch.barDown && SDL_GetTicks() - g_touch.barDownTime > 30000)
+    {
+        g_touch.barDown = false;
+        g_touch.barId = 0;
+    }
+    const bool fire = g_touch.barDown || g_touch.fingers.size() >= 3 ||
+        static_cast<Sint32>(SDL_GetTicks() - g_touch.tapUntil) < 0;
+    const bool aim = g_touch.fingers.size() >= 2;
+    const bool escape = g_touch.escapePulse > 0;
+    if (g_touch.escapePulse > 0) --g_touch.escapePulse;
+    bool left = false, right = false, up = false, down = false;
+    if (g_touch.primary >= 0)
+    {
+        const float dx = (g_touch.lastX - g_touch.startX) * 640.0f;
+        const float dy = (g_touch.lastY - g_touch.startY) * 480.0f;
+        left = dx < -16.0f; right = dx > 16.0f;
+        up = dy < -16.0f; down = dy > 16.0f;
+    }
     if (directInput)
     {
-        if (g_touch.up) state[DIK_UP] = 0x80;
-        if (g_touch.down) state[DIK_DOWN] = 0x80;
-        if (g_touch.left) state[DIK_LEFT] = 0x80;
-        if (g_touch.right) state[DIK_RIGHT] = 0x80;
-        if (g_touch.photoId >= 0) state[DIK_Z] = 0x80;
-        if (g_touch.aimId >= 0) state[DIK_X] = 0x80;
-        if (g_touch.menuId >= 0) state[DIK_ESCAPE] = 0x80;
-        if (g_touch.enterId >= 0) state[DIK_RETURN] = 0x80;
+        if (up) state[DIK_UP] = 0x80;
+        if (down) state[DIK_DOWN] = 0x80;
+        if (left) state[DIK_LEFT] = 0x80;
+        if (right) state[DIK_RIGHT] = 0x80;
+        if (fire) state[DIK_Z] = 0x80;
+        if (aim) state[DIK_X] = 0x80;
+        if (escape) state[DIK_ESCAPE] = 0x80;
     }
     else
     {
-        if (g_touch.up) state[VK_UP] = 0x80;
-        if (g_touch.down) state[VK_DOWN] = 0x80;
-        if (g_touch.left) state[VK_LEFT] = 0x80;
-        if (g_touch.right) state[VK_RIGHT] = 0x80;
-        if (g_touch.photoId >= 0) state['Z'] = 0x80;
-        if (g_touch.aimId >= 0) state['X'] = 0x80;
-        if (g_touch.menuId >= 0) state[VK_ESCAPE] = 0x80;
-        if (g_touch.enterId >= 0) state[VK_RETURN] = 0x80;
+        if (up) state[VK_UP] = 0x80;
+        if (down) state[VK_DOWN] = 0x80;
+        if (left) state[VK_LEFT] = 0x80;
+        if (right) state[VK_RIGHT] = 0x80;
+        if (fire) state['Z'] = 0x80;
+        if (aim) state['X'] = 0x80;
+        if (escape) state[VK_ESCAPE] = 0x80;
     }
 }
 } // namespace
@@ -711,7 +804,13 @@ DWORD GetModuleFileNameA(HMODULE, LPSTR buffer, DWORD size)
     if (buffer == NULL || size == 0) return 0;
     if (!g_dataDirectory.empty())
     {
-        const int count = snprintf(buffer, size, "%s/th095.exe", g_dataDirectory.c_str());
+        // CPbgFile::GetFullFilePath looks for a backslash and then strips the
+        // last component; return a Win32-shaped Z: path so that works and
+        // CreateFileA can translate it back to the POSIX data directory.
+        std::string module = g_dataDirectory + "/th095.exe";
+        for (size_t index = 0; index < module.size(); ++index)
+            if (module[index] == '/') module[index] = '\\';
+        const int count = snprintf(buffer, size, "Z:%s", module.c_str());
         return count > 0 ? static_cast<DWORD>(count) : 0;
     }
     ssize_t count = readlink("/proc/self/exe", buffer, size - 1);

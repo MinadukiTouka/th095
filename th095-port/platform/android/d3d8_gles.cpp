@@ -372,8 +372,6 @@ SpriteRenderer g_renderer;
 GLuint g_currentTexture = 0;
 GLuint g_renderFramebuffer = 0;
 
-extern "C" void th095_android_touch_visual(float *values);
-
 class LinuxTexture;
 
 class LinuxSurface : public IDirect3DSurface8
@@ -694,26 +692,6 @@ class LinuxDevice : public IDirect3DDevice8
         const float top = (drawableHeight - height) * 0.5f;
         g_renderer.Begin(static_cast<float>(drawableWidth), static_cast<float>(drawableHeight));
         g_renderer.Blit(renderColorTexture, left, top, width, height, 0.0f, 1.0f, 1.0f, 0.0f);
-
-        // Minimal touch overlay. The zones match android_compat.cpp's hit
-        // testing; drawing them here avoids a second Java view hierarchy.
-        float touch[8];
-        th095_android_touch_visual(touch);
-        const float side = fminf(static_cast<float>(drawableWidth),
-                                 static_cast<float>(drawableHeight));
-        g_renderer.Circle(0.18f * drawableWidth, 0.78f * drawableHeight, 0.11f * side,
-                          255, 255, 255, touch[2] > 0.5f ? 55 : 30);
-        if (touch[2] > 0.5f)
-            g_renderer.Circle(touch[0] * drawableWidth, touch[1] * drawableHeight,
-                              0.04f * side, 255, 255, 255, 150);
-        g_renderer.Circle(0.86f * drawableWidth, 0.80f * drawableHeight, 0.085f * side,
-                          255, 90, 90, touch[3] > 0.5f ? 130 : 55);
-        g_renderer.Circle(0.68f * drawableWidth, 0.88f * drawableHeight, 0.07f * side,
-                          90, 160, 255, touch[4] > 0.5f ? 130 : 55);
-        g_renderer.Circle(0.94f * drawableWidth, 0.07f * drawableHeight, 0.05f * side,
-                          255, 255, 255, touch[5] > 0.5f ? 130 : 45);
-        g_renderer.Circle(0.50f * drawableWidth, 0.93f * drawableHeight, 0.055f * side,
-                          90, 255, 170, touch[6] > 0.5f ? 130 : 45);
         SDL_GL_SwapWindow(window);
 
         glBindFramebuffer(GL_FRAMEBUFFER, renderFramebuffer);

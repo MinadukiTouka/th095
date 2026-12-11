@@ -1,32 +1,228 @@
 package com.zun.th095;
 
+import android.content.SharedPreferences;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.Surface;
+import android.view.View;
 import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
+import android.widget.Toast;
 
 import org.libsdl.app.SDLActivity;
 
-/** SDL2 game surface. Touch input is handled by the native platform layer. */
+/**
+ * SDL2 game surface with the TH10-style control shell:
+ *   - drag anywhere for relative movement (native gesture policy)
+ *   - touch fires one photo pulse, two fingers hold aim
+ *   - black-bar tap on the dominant-hand side sends Escape
+ *   - these two Java buttons send Escape as well
+ *   - Back sends Escape
+ */
 public class GameActivity extends SDLActivity {
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    private static native void nativeTapEsc();
+    private static native void nativeSetHandedness(int leftHanded);
+
+    private static final String PREFS = "port";
+    private static final String KEY_LEFT_HANDED = "th095_left_handed";
+
+    private LinearLayout overlay;
+
+    private void tapEsc() {
+        try {
+            nativeTapEsc();
+        } catch (Throwable ignored) {
+        }
     }
 
-    /** Back is the game's Escape: pause, leave a menu, cancel. */
+    private void pushHandedness(boolean leftHanded) {
+        try {
+            nativeSetHandedness(leftHanded ? 1 : 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private boolean isLeftHanded() {
+        SharedPreferences preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
+        return preferences.getBoolean(KEY_LEFT_HANDED, false);
+    }
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        addOverlay();
+        requestDisplayRefreshRate();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        pushHandedness(isLeftHanded());
+        placeOverlay();
+        requestDisplayRefreshRate();
+    }
+
+    /** Ask the panel for a fixed 60 Hz source; the game logic is 60 Hz. */
+    private void requestDisplayRefreshRate() {
+        try {
+            android.view.Display display = getWindowManager().getDefaultDisplay();
+            android.view.Display.Mode best = null;
+            for (android.view.Display.Mode mode : display.getSupportedModes()) {
+                if (Math.abs(mode.getRefreshRate() - 60f) <= 1f) {
+                    if (best == null || mode.getModeId() < best.getModeId()) best = mode;
+                }
+            }
+            if (best != null) {
+                WindowManager.LayoutParams params = getWindow().getAttributes();
+                if (params.preferredDisplayModeId != best.getModeId()) {
+                    params.preferredDisplayModeId = best.getModeId();
+                    getWindow().setAttributes(params);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        if (Build.VERSION.SDK_INT < 30) return;
+        final long[] delays = {600, 2000};
+        for (final long delay : delays) {
+            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Surface surface = (mSurface != null) ? mSurface.getHolder().getSurface() : null;
+                        if (surface != null && surface.isValid()) {
+                            if (Build.VERSION.SDK_INT >= 31) {
+                                surface.setFrameRate(60f,
+                                        Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+                                        Surface.CHANGE_FRAME_RATE_ALWAYS);
+                            } else {
+                                surface.setFrameRate(60f,
+                                        Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, delay);
+        }
+    }
+
+    private void addOverlay() {
+        if (mLayout == null) return;
+        overlay = new LinearLayout(this);
+        overlay.setOrientation(LinearLayout.HORIZONTAL);
+
+        Button menu = overlayButton("\u2261");
+        menu.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { tapEsc(); }
+        });
+        Button esc = roundEscButton();
+        esc.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { tapEsc(); }
+        });
+        overlay.addView(menu);
+        overlay.addView(esc);
+        mLayout.addView(overlay, overlayParams());
+        overlay.bringToFront();
+        pushHandedness(isLeftHanded());
+    }
+
+    private void placeOverlay() {
+        if (overlay == null) return;
+        overlay.setLayoutParams(overlayParams());
+        overlay.bringToFront();
+    }
+
+    private RelativeLayout.LayoutParams overlayParams() {
+        int margin = dp(6);
+        RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
+                RelativeLayout.LayoutParams.WRAP_CONTENT,
+                RelativeLayout.LayoutParams.WRAP_CONTENT);
+        params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        params.addRule(isLeftHanded()
+                ? RelativeLayout.ALIGN_PARENT_RIGHT
+                : RelativeLayout.ALIGN_PARENT_LEFT);
+        params.setMargins(margin, margin, margin, margin);
+        return params;
+    }
+
+    private Button overlayButton(String label) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        button.setTextColor(0xCCFFFFFF);
+        button.setBackgroundColor(0x00000000);
+        button.setAlpha(0.55f);
+        button.setPadding(dp(10), 0, dp(10), 0);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(dp(44), dp(40));
+        layout.rightMargin = dp(2);
+        button.setLayoutParams(layout);
+        return button;
+    }
+
+    private Button roundEscButton() {
+        Button button = new Button(this);
+        button.setText("Esc");
+        button.setAllCaps(false);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        button.setTextColor(0xE6FFFFFF);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(0x40000000);
+        circle.setStroke(Math.max(1, dp(2)), 0xCCFFFFFF);
+        button.setBackground(circle);
+        button.setPadding(0, 0, 0, 0);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setGravity(Gravity.CENTER);
+        int size = dp(56);
+        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(size, size);
+        layout.leftMargin = dp(4);
+        button.setLayoutParams(layout);
+        return button;
+    }
+
+    public void showErrorAndFinish(final String message) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                Toast.makeText(GameActivity.this, message, Toast.LENGTH_LONG).show();
+                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                    @Override public void run() { finish(); }
+                }, 2500);
+            }
+        });
+    }
+
     @Override
     public void onBackPressed() {
-        SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_ESCAPE);
-        SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_ESCAPE);
+        tapEsc();
     }
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
-            if (event.getAction() == KeyEvent.ACTION_UP) onBackPressed();
+            if (event.getAction() == KeyEvent.ACTION_UP) tapEsc();
             return true;
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }

@@ -93,7 +93,91 @@ Edit-Text (Join-Path $Output 'PhotoGame.cpp') {
     $text.Replace($old, $new)
 }
 
-# 5. Background stage object table: keep 32-bit offsets, resolve with the
+# 5. Android analog movement: feed the player a finger displacement vector in
+#    game units. The game caps it at the original axis speed; below that it is
+#    1:1 with the finger, and the direction is continuous (8 directions only
+#    remain the sprite-animation selector).
+Edit-Text (Join-Path $Output 'PhotoGame.cpp') {
+    param($text)
+    $decl = "namespace th095`n{`n"
+    $declNew = 'extern "C" bool th095_android_consume_analog_delta(float *deltaX, float *deltaY);' + "`n`n" + $decl
+    if (-not $text.Contains($decl)) { throw 'PhotoGame namespace anchor not found' }
+    $text = $text.Replace($decl, $declNew)
+
+    $anchor = "    horizontalSpeed *= this->movementScale;`n    verticalSpeed *= this->movementScale;`n"
+    $block = @'
+    // Android analog touch: finger displacement arrives in game units. Below
+    // the original axis speed it is applied 1:1; above it is clamped.
+    {
+        float analogX = 0.0f, analogY = 0.0f;
+        if (th095_android_consume_analog_delta(&analogX, &analogY))
+        {
+            float maxSpeed =
+                (this->cameraTrackingMode != PHOTO_PLAYER_CAMERA_TRACKING_FREE
+                     ? this->shotFile->focusedAxisSpeed
+                     : this->shotFile->normalAxisSpeed) *
+                this->movementScale;
+            if (this->cameraTrackingMode != PHOTO_PLAYER_CAMERA_TRACKING_FREE &&
+                PhotoGameInputMask(g_ControllerInputSlots[0].replayHistory.current,
+                                   TH_BUTTON_PHOTO) != 0)
+                maxSpeed *= 0.22f;
+            const float maxStep = maxSpeed * g_AnmGameSpeed;
+            const float length = sqrtf(analogX * analogX + analogY * analogY);
+            if (length > maxStep && length > 0.0f)
+            {
+                const float scale = maxStep / length;
+                analogX *= scale;
+                analogY *= scale;
+            }
+            if (g_AnmGameSpeed != 0.0f)
+            {
+                horizontalSpeed = analogX / g_AnmGameSpeed;
+                verticalSpeed = analogY / g_AnmGameSpeed;
+            }
+            else
+            {
+                horizontalSpeed = 0.0f;
+                verticalSpeed = 0.0f;
+            }
+
+            const float absX = fabsf(analogX);
+            const float absY = fabsf(analogY);
+            if (absX == 0.0f && absY == 0.0f)
+                this->movementState = PHOTO_PLAYER_DIRECTION_NONE;
+            else if (absX > absY * 2.0f)
+                this->movementState = analogX > 0.0f ? PHOTO_PLAYER_DIRECTION_RIGHT
+                                                     : PHOTO_PLAYER_DIRECTION_LEFT;
+            else if (absY > absX * 2.0f)
+                this->movementState = analogY > 0.0f ? PHOTO_PLAYER_DIRECTION_DOWN
+                                                     : PHOTO_PLAYER_DIRECTION_UP;
+            else if (analogX > 0.0f && analogY > 0.0f)
+                this->movementState = PHOTO_PLAYER_DIRECTION_DOWN_RIGHT;
+            else if (analogX > 0.0f)
+                this->movementState = PHOTO_PLAYER_DIRECTION_UP_RIGHT;
+            else if (analogY > 0.0f)
+                this->movementState = PHOTO_PLAYER_DIRECTION_DOWN_LEFT;
+            else
+                this->movementState = PHOTO_PLAYER_DIRECTION_UP_LEFT;
+        }
+    }
+
+'@ -replace "`r`n", "`n"
+    if (-not $text.Contains($anchor)) { throw 'PhotoGame movement anchor not found' }
+    $text.Replace($anchor, $anchor + $block)
+}
+
+# 6. STARTUPINFOA has four bytes of padding after cb on LP64. The i386-shaped
+#    "sizeof(struct) - sizeof(cb)" length overruns the object when memset starts
+#    at lpReserved; start the clear at lpReserved and end at the object end.
+Edit-Text (Join-Path $Output 'Main.cpp') {
+    param($text)
+    $old = '    memset(&startupInfo.lpReserved, 0, sizeof(startupInfo) - sizeof(startupInfo.cb));'
+    $new = '    memset(&startupInfo.lpReserved, 0, sizeof(startupInfo) - offsetof(STARTUPINFOA, lpReserved));'
+    if (-not $text.Contains($old)) { throw 'STARTUPINFO clear not found' }
+    $text.Replace($old, $new)
+}
+
+# 7. Background stage object table: keep 32-bit offsets, resolve with the
 #    stage-data base, and preserve the stage VM allocation.
 Edit-Text (Join-Path $Output 'Background.cpp') {
     param($text)
