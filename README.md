@@ -21,7 +21,7 @@ DirectSound / DirectInput 运行时，目标为 Android arm64。
 | 本机原版数据 | 已找到：`E:\水無月桐花\游戏\東方project\(TH09.5) ...zip`，`th095.exe` SHA-256 与上游 1.02a 完全一致 |
 | ARMv7 源码编译探针 | 84/84 个 `.cpp` 通过 |
 | ARM64 源码编译/链接 | 88/88 个 `.cpp` 通过，`libmain.so` 链接成功 |
-| APK（无数据） | 旧产物约 5.4 MB，需用最新源码重建 |
+| APK（无数据） | arm64 5,430,774 字节；armv7 4,452,426 字节 |
 | APK（内置数据） | 148,660,398 字节（`-Full`，仅本地自用），已实机验证 |
 | 实机运行 | **已验证**：OnePlus PJE110 / Android 16 / arm64，标题、Mission Select、第一关、拍照、60 fps |
 | 启动界面 | 已实现（数据检查、导入、左右手切换、开始游戏），并提取原版 `th095.exe` 图标 |
@@ -63,4 +63,5 @@ DirectSound / DirectInput 运行时，目标为 Android arm64。
 《東方文花帖 ～ Shoot the Bullet》的著作权归上海爱丽丝幻乐团及 ZUN 所有。
 本项目不包含原版程序、图像、音乐或文本资源；使用者必须合法持有原作，
 仅在个人、非商业环境中使用。上游重建代码以 MIT 许可发布。
+
 
