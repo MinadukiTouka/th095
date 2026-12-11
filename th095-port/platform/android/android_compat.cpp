@@ -354,27 +354,37 @@ void PumpSdlEvents(MSG *message, bool *hasMessage)
     *hasMessage = false;
     if (SDL_WasInit(SDL_INIT_VIDEO) == 0)
         return;
-    SDL_Event event;
-    if (!SDL_PollEvent(&event))
-        return;
-    HandleTouchEvent(event);
     memset(message, 0, sizeof(*message));
     message->hwnd = reinterpret_cast<HWND>(g_window);
-    if (event.type == SDL_QUIT)
-        message->message = WM_CLOSE;
-    else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
+    SDL_Event event;
+    // Drain touch/controller events without turning each one into a Win32
+    // message: the game's loop renders only in the PeekMessage false branch.
+    while (SDL_PollEvent(&event))
     {
-        message->message = WM_ACTIVATEAPP;
-        message->wParam = TRUE;
+        HandleTouchEvent(event);
+        if (event.type == SDL_QUIT)
+        {
+            message->message = WM_CLOSE;
+            *hasMessage = true;
+            return;
+        }
+        if (event.type == SDL_WINDOWEVENT &&
+            event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
+        {
+            message->message = WM_ACTIVATEAPP;
+            message->wParam = TRUE;
+            *hasMessage = true;
+            return;
+        }
+        if (event.type == SDL_WINDOWEVENT &&
+            event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+        {
+            message->message = WM_ACTIVATEAPP;
+            message->wParam = FALSE;
+            *hasMessage = true;
+            return;
+        }
     }
-    else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
-    {
-        message->message = WM_ACTIVATEAPP;
-        message->wParam = FALSE;
-    }
-    else
-        message->message = 0;
-    *hasMessage = true;
 }
 
 void FillKeyboard(BYTE *state, bool directInput)

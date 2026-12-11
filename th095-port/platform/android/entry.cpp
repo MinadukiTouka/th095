@@ -49,6 +49,12 @@ int main(int, char **)
     }
     th095_android_set_data_directory(dataDirectory.c_str());
 
+    // The retail game expects these beside the executable and does not create
+    // all of them itself.
+    mkdir("bestshot", 0770);
+    mkdir("snapshot", 0770);
+    mkdir("replay", 0770);
+
     FILE *probe = fopen("th095.dat", "rb");
     if (probe == NULL)
         __android_log_print(ANDROID_LOG_ERROR, "th095",
