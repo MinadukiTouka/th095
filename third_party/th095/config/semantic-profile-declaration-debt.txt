@@ -1,0 +1,5 @@
+# Historical profile-selected type declaration debt.
+#
+# Format: count<TAB>repository path<TAB>kind<TAB>name
+# This file is an exact closed baseline: remove entries when debt is retired;
+# never add or increase an entry to admit a new declaration.

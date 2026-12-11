@@ -1,0 +1,37 @@
+#pragma once
+
+#include "Global.hpp"
+#include "FrontEndGlobals.hpp"
+#include "FrontEndPendingTextureData.hpp"
+#include "SceneValueQueue.hpp"
+#include "ScenePreviewDataQueue.hpp"
+#include "AnmManager.hpp"
+#include "SceneMenuVmIds.hpp"
+#include "PixelFormats.hpp"
+#include "ReplayScanWorker.hpp"
+#include "SupervisorFlags.hpp"
+#include "ResultScreen.hpp"
+#include "ScoreData.hpp"
+#include "SceneData.hpp"
+#include "ZunTimer.hpp"
+#include <time.h>
+
+namespace th095
+{
+
+inline void SceneAnmVmIdArray::SetInterrupt(i32 index, i32 interrupt)
+{
+    g_AnmManager->SetInterrupt(this->values[index], interrupt);
+}
+
+extern u8 g_SceneTextBuffer[0x40];
+extern u32 g_SceneGroupColors[SCENE_GROUP_COUNT];
+extern u32 g_SceneLockedInitialColor;
+
+void __fastcall LoadSceneSelectionAssets(void *unused);
+
+void __cdecl SceneWriteText(AnmManager *manager,
+                            AnmVm *vm, u32 color, u32 shadowColor,
+                            const char *text);
+
+} // namespace th095

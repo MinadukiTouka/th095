@@ -1,0 +1,12 @@
+build/
+dist/
+secrets/
+game-data/th095/
+third_party/th095/resources/
+third_party/th095/.git/
+*.apk
+*.a
+*.o
+*.so
+.gradle/
+local.properties
