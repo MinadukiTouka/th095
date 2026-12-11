@@ -35,6 +35,20 @@ $androidDir = Join-Path $env:TH095_ALIAS_ROOT "th095-port\android"
 Write-Host "building com.zun.th095 $VersionName ($versionCode), channel $Channel, abis $Abis, full=$($Full.IsPresent)"
 Write-Host "gradle project: $androidDir"
 
+# Switching between -Full and public builds leaves a huge merged-asset tree
+# that Windows sometimes refuses to delete while Gradle is watching it. Drop
+# the generated asset staging directories before every build; both tasks
+# recreate them.
+foreach ($stale in @(
+    (Join-Path $androidDir "app\build\intermediates\assets"),
+    (Join-Path $androidDir "app\build\generated\bundledAssets")
+)) {
+  if (Test-Path -LiteralPath $stale) {
+    try { Remove-Item -LiteralPath $stale -Recurse -Force -ErrorAction Stop }
+    catch { Write-Warning "could not remove stale $stale : $($_.Exception.Message)" }
+  }
+}
+
 Push-Location $androidDir
 try {
   & $env:TH095_GRADLE assembleRelease --no-watch-fs @props

@@ -627,6 +627,8 @@ class LinuxDevice : public IDirect3DDevice8
         context = SDL_GL_CreateContext(window);
         if (context == NULL) return;
         SDL_GL_MakeCurrent(window, context);
+        __android_log_print(ANDROID_LOG_INFO, "th095", "GL_VERSION %s / %s",
+                            glGetString(GL_VERSION), glGetString(GL_RENDERER));
         if (!g_renderer.Initialize())
         {
             __android_log_print(ANDROID_LOG_ERROR, "th095", "GLES3 renderer initialization failed");
