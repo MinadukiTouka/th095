@@ -625,7 +625,12 @@ class LinuxDevice : public IDirect3DDevice8
         memset(renderStates, 0, sizeof(renderStates)); memset(textureStates, 0, sizeof(textureStates));
         Identity(&world); Identity(&view); Identity(&projection); Identity(&textureTransform);
         context = SDL_GL_CreateContext(window);
-        if (context == NULL) return;
+        if (context == NULL)
+        {
+            __android_log_print(ANDROID_LOG_ERROR, "th095", "SDL_GL_CreateContext failed: %s",
+                                SDL_GetError());
+            return;
+        }
         SDL_GL_MakeCurrent(window, context);
         __android_log_print(ANDROID_LOG_INFO, "th095", "GL_VERSION %s / %s",
                             glGetString(GL_VERSION), glGetString(GL_RENDERER));
