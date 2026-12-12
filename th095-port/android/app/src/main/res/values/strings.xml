@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtitle_format">TH095 1.02a Android Port v%1$s</string>
+    <string name="start_game">Start game</string>
+    <string name="import_data">Import th095.dat</string>
+    <string name="import_bgm">Import thbgm.dat</string>
+    <string name="handedness_right">Touch handedness: Right (Esc top-right / Z left bar)</string>
+    <string name="handedness_left">Touch handedness: Left (Esc top-left / Z right bar)</string>
+    <string name="cheat_on">Cheat move: ON (1:1 drag / no focus slowdown; replay may desync)</string>
+    <string name="cheat_off">Cheat move: OFF</string>
+    <string name="game_language">Game data language</string>
+    <string name="game_lang_jp">Japanese</string>
+    <string name="game_lang_zh">Traditional Chinese</string>
+    <string name="game_lang_en">English</string>
+    <string name="controls_help">Controls:\nDrag with one finger to move; two fingers for low speed; a third finger for very-low-speed charge (movement follows only the first finger).\nOutside combat, tapping anywhere is Z.\nIn combat, the black bar opposite ESC is Z (photo).</string>
+    <string name="quit">Quit</string>
+    <string name="data_directory">Data directory:</string>
+    <string name="missing">missing</string>
+    <string name="missing_silent">missing (runs silently)</string>
+    <string name="status_language">Language:</string>
+    <string name="ui_language_hint">🌐 Language</string>
+    <string name="ui_system">Follow system</string>
+    <string name="game_data_not_installed">%1$s data not installed</string>
+    <string name="language_missing_message">Please select the matching %1$s data file.</string>
+    <string name="import_action">Import</string>
+    <string name="cancel">Cancel</string>
+    <string name="language_switch_failed">Language data switch failed</string>
+    <string name="import_failed">Import failed</string>
+    <string name="ok">OK</string>
+    <string name="data_missing_title">th095.dat is missing</string>
+    <string name="data_missing_message">Import the original 1.02a th095.dat first, or install the full package.</string>
+    <string name="language_file_not_found">Language data not found: %1$s</string>
+    <string name="language_not_installed_suffix"> (not installed)</string>
+</resources>
