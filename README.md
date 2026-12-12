@@ -9,7 +9,7 @@
 | 名称 / Title | 東方文花帖 ～ Shoot the Bullet（Touhou 9.5 / TH095）Android Port |
 | 作者 / Author | **MinadukiTouka** |
 | 包名 / Package | `com.zun.th095` |
-| 版本 / Version | `1.0.2` (`versionCode 10200`) |
+| 版本 / Version | `1.0.3` (`versionCode 10300`) |
 | 类型 / Type | 非官方、非盈利的粉丝移植；C++ + SDL2 + OpenGL ES 3，**不是模拟器** |
 | 平台 / Platform | Android 9.0+（arm64-v8a / armeabi-v7a） |
 | 源码 / Source | <https://github.com/MinadukiTouka/th095> |
@@ -48,7 +48,8 @@ SDL2 + OpenGL ES 3 的 Android 平台层；游戏逻辑、ECL、SHT、PBG、存�
   旧版本留下的残缺 `th095.dat` / `thbgm.dat` 会被重新拷贝
 - **签名**：同时启用 v1 + v2 + v3，旧设备/不同安装器更容易接受
 - **数据合并**：full 包以日文 `th095.dat` 为基底，繁中/英语只带差异文件
-  （`th095_zh.zip` / `th095_en.zip`），公共部分只存一份
+  （`th095_zh.zip` / `th095_en.zip`），公共部分只存一份；公开包也内置这两个
+  **差异补丁**，但仍不包含 `th095.dat` / `thbgm.dat` 基底数据
 - **拍照后连续控制**：黑边手指抬起只清 Z，不会把仍按住的移动手指一起释放
 - **60 fps**：请求并锁定 60 Hz 显示模式
 - **arm64 / armv7**：两套公开 APK
@@ -75,16 +76,17 @@ full 包数据约 146.5 MB；如果三份完整 dat 都塞进去约 179.9 MB，�
 
 ### 下载
 
-当前版本：[`v1.0.2`](https://github.com/MinadukiTouka/th095/releases/tag/v1.0.2)
+当前版本：[`v1.0.3`](https://github.com/MinadukiTouka/th095/releases/tag/v1.0.3)
 
 | 文件 | 大小 | SHA256 |
 | --- | --- | --- |
-| `th095-1.0.2-android-apk.apk`（arm64-v8a） | 5,437,097 B | `357fee77d638a69ba49acfe00f7ab91c7769f7171f418bda12985f4d54f44f3d` |
-| `th095-1.0.2-android-armv7-apk.apk`（armeabi-v7a） | 4,458,157 B | `4b824ea70f469d2bb1b14b56e359979227a9308b3711f67677567bc6302d3cb2` |
+| `th095-1.0.3-android-apk.apk`（arm64-v8a） | 8,668,983 B | `11344fcb6a076271bafa8319dc04f880c5766666de78ed8424b691f2c0e669cf` |
+| `th095-1.0.3-android-armv7-apk.apk`（armeabi-v7a） | 7,690,043 B | `676ade1220a0b029f3bc7be26501b8832bcfe322b54649c5b3dfacf6184d0110` |
 | `SHA256SUMS` | — | — |
 
-公开包只含移植代码、SDL2/FreeType 和自制启动器，不含 `th095.dat` / `thbgm.dat`，
-可以自由传播、转载、镜像。内置数据的 `-full` 包仅用于本地测试，不对外提供。
+公开包只含移植代码、SDL2/FreeType、自制启动器和 **繁中/英语差异补丁**，
+不含 `th095.dat` / `thbgm.dat` 基底；可以自由传播、转载、镜像。
+内置完整数据的 `-full` 包仅用于本地测试，不对外提供。
 
 ### 安装
 
@@ -113,13 +115,13 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
 # 公开包（arm64）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.2
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.3
 
 # armv7
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.2 -Abis armeabi-v7a
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.3 -Abis armeabi-v7a
 
 # 本地 full 包（把 game-data/th095/ 里的数据放进 APK，仅自用）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.2 -Full
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.3 -Full
 ```
 
 构建脚本会先运行 `scripts/prepare-source.ps1`，把上游源码复制到 `build/gen/th095-src`
@@ -161,8 +163,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -Versi
 《東方文花帖 ～ Shoot the Bullet》的著作权归上海爱丽丝幻乐团及 ZUN 所有。
 上游源码重建以 MIT 许可发布；本仓库的 Android 平台层同样以 MIT 发布（见 `LICENSE`）。
 
-本仓库不包含原版程序、图像、音乐或文本资源；公开 APK 也不包含 `th095.dat` / `thbgm.dat`。
-使用者必须合法持有原作，仅在个人、非商业环境中使用。
+本仓库不包含原版程序、图像、音乐或文本资源；公开 APK 内置的
+`th095_zh.zip` / `th095_en.zip` 只是相对日文基底的差异补丁，不包含
+`th095.dat` / `thbgm.dat` 基底。使用者必须合法持有原作，仅在个人、
+非商业环境中使用；按 ZUN 对二次创作补丁的公开态度分发差异补丁。
+
+
 
 
 
