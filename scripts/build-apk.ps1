@@ -7,7 +7,7 @@ param(
   [string]$VersionName = "0.1.0",
   [string]$Channel = "release",
   [string]$Abis = "arm64-v8a",
-  [int]$MinSdk = 28,
+    [int]$MinSdk = 21,
   [switch]$Full
 )
 $ErrorActionPreference = "Stop"
@@ -113,4 +113,3 @@ Write-Host "APK: $target"
 Write-Host "size: $((Get-Item $target).Length) bytes"
 Write-Host "sha256: $hash"
 exit 0
-
