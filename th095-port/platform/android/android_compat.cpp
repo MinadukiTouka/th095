@@ -293,6 +293,7 @@ struct TouchState
 
 TouchState g_touch;
 int g_handedness = 1; // +1 right-handed (Esc right, Z left), -1 left-handed
+int g_cheatMove = 0;
 extern "C" int th095_android_combat_active();
 
 bool ScreenToPicture(float normalizedX, float normalizedY, float *x, float *y, bool *outside)
@@ -407,6 +408,17 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_zun_th095_GameActivity_nativeSetHandedness(JNIEnv *, jclass, jint leftHanded)
 {
     g_handedness = leftHanded != 0 ? -1 : 1;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeSetCheatMove(JNIEnv *, jclass, jint enabled)
+{
+    g_cheatMove = enabled != 0 ? 1 : 0;
+}
+
+extern "C" int th095_android_cheat_move()
+{
+    return g_cheatMove;
 }
 
 void PumpSdlEvents(MSG *message, bool *hasMessage)

@@ -30,9 +30,11 @@ import org.libsdl.app.SDLActivity;
 public class GameActivity extends SDLActivity {
     private static native void nativeTapEsc();
     private static native void nativeSetHandedness(int leftHanded);
+    private static native void nativeSetCheatMove(int enabled);
 
     private static final String PREFS = "port";
     private static final String KEY_LEFT_HANDED = "th095_left_handed";
+    private static final String KEY_CHEAT_MOVE = "th095_cheat_move";
 
     private LinearLayout overlay;
 
@@ -50,9 +52,21 @@ public class GameActivity extends SDLActivity {
         }
     }
 
+    private void pushCheatMove(boolean enabled) {
+        try {
+            nativeSetCheatMove(enabled ? 1 : 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private boolean isLeftHanded() {
         SharedPreferences preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
         return preferences.getBoolean(KEY_LEFT_HANDED, false);
+    }
+
+    private boolean isCheatMove() {
+        SharedPreferences preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
+        return preferences.getBoolean(KEY_CHEAT_MOVE, false);
     }
 
     @Override
@@ -60,6 +74,7 @@ public class GameActivity extends SDLActivity {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         addOverlay();
+        pushCheatMove(isCheatMove());
         requestDisplayRefreshRate();
     }
 
@@ -67,6 +82,7 @@ public class GameActivity extends SDLActivity {
     protected void onResume() {
         super.onResume();
         pushHandedness(isLeftHanded());
+        pushCheatMove(isCheatMove());
         placeOverlay();
         requestDisplayRefreshRate();
     }

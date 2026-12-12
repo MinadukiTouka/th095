@@ -4,23 +4,32 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.AssetFileDescriptor;
 import android.content.res.AssetManager;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 /**
  * TH10/TH08-style start screen: show data status, let the user import the two
@@ -31,15 +40,28 @@ public class LauncherActivity extends Activity {
     private static final String DATA_DIR = "th095";
     private static final String PREFS = "port";
     private static final String KEY_LEFT_HANDED = "th095_left_handed";
+    private static final String KEY_CHEAT_MOVE = "th095_cheat_move";
+    private static final String KEY_LANGUAGE = "th095_language";
+    private static final String KEY_APPLIED_LANGUAGE = "th095_applied_language";
     private static final int REQUEST_DATA = 1;
     private static final int REQUEST_BGM = 2;
+    private static final int REQUEST_LANGUAGE = 3;
+
+    private static final String[] LANGUAGE_LABELS =
+        {"日文原文", "繁中", "英语"};
+    private static final String[] LANGUAGE_ARCHIVES =
+        {"th095_jp.dat", "th095c.dat", "th095e.dat"};
 
     private TextView status;
     private Button startButton;
     private Button importDataButton;
     private Button importBgmButton;
     private Button handedButton;
+    private Button cheatButton;
+    private Spinner languageSpinner;
     private File dataDirectory;
+    private String pendingLanguageFile;
+    private boolean languageInitializing;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,6 +72,24 @@ public class LauncherActivity extends Activity {
         handedButton.setOnClickListener(v -> {
             setLeftHanded(!isLeftHanded());
             handedButton.setText(labelForHandedness());
+        });
+        cheatButton.setText(labelForCheatMove());
+        cheatButton.setOnClickListener(v -> {
+            setCheatMove(!isCheatMove());
+            cheatButton.setText(labelForCheatMove());
+        });
+        languageInitializing = true;
+        languageSpinner.setSelection(languageIndex());
+        languageInitializing = false;
+        languageSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view,
+                                                 int position, long id) {
+                if (languageInitializing) return;
+                onLanguageSelected(position);
+            }
+
+            @Override public void onNothingSelected(AdapterView<?> parent) {
+            }
         });
         refreshStatus();
         copyBundledAssets();
@@ -75,6 +115,106 @@ public class LauncherActivity extends Activity {
         return "触屏惯用手：" + (isLeftHanded()
             ? "左手（Esc 左上 / Z 右侧黑边）"
             : "右手（Esc 右上 / Z 左侧黑边）");
+    }
+
+    private boolean isCheatMove() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getBoolean(KEY_CHEAT_MOVE, false);
+    }
+
+    private void setCheatMove(boolean enabled) {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putBoolean(KEY_CHEAT_MOVE, enabled).apply();
+    }
+
+    private String labelForCheatMove() {
+        return "作弊移动：" + (isCheatMove()
+            ? "开（拖动 1:1 / Focus 不减速，回放可能失真）"
+            : "关");
+    }
+
+    private File japaneseArchive() {
+        File backup = new File(dataDirectory, "th095_jp.dat");
+        return backup.isFile() ? backup : new File(dataDirectory, "th095.dat");
+    }
+
+    private String migrateLanguageCode(String value) {
+        if (value == null) return "th095_jp.dat";
+        if (value.equals("th095e.dat")) return "th095e.dat";
+        if (value.equals("th095c.dat")) return "th095c.dat";
+        if (value.equals("th095.dat")) return "th095_jp.dat";
+        return value;
+    }
+
+    private int languageIndex() {
+        String archive = migrateLanguageCode(getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getString(KEY_LANGUAGE, LANGUAGE_ARCHIVES[0]));
+        for (int i = 0; i < LANGUAGE_ARCHIVES.length; i++)
+            if (LANGUAGE_ARCHIVES[i].equals(archive)) return i;
+        return 0;
+    }
+
+    private File languageArchive(int index) {
+        if (index == 0) return japaneseArchive();
+        return new File(dataDirectory, LANGUAGE_ARCHIVES[index]);
+    }
+
+    private String languageLabel(int index) {
+        File file = languageArchive(index);
+        String suffix = (index != 0 && !file.isFile()) ? "（未安装）" : "";
+        return LANGUAGE_LABELS[index] + suffix;
+    }
+
+    private void onLanguageSelected(int position) {
+        final String archive = LANGUAGE_ARCHIVES[position];
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_LANGUAGE, archive).apply();
+        refreshStatus();
+        final File file = languageArchive(position);
+        if (position != 0 && !file.isFile()) {
+            new AlertDialog.Builder(this)
+                .setTitle(LANGUAGE_LABELS[position] + "数据未安装")
+                .setMessage("请选择对应版本的 " + archive + " 数据文件。")
+                .setPositiveButton("导入", (dialog, which) -> {
+                    pendingLanguageFile = archive;
+                    pickFile(REQUEST_LANGUAGE);
+                })
+                .setNegativeButton("取消", (dialog, which) -> {
+                    languageInitializing = true;
+                    languageSpinner.setSelection(0);
+                    languageInitializing = false;
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                        .putString(KEY_LANGUAGE, LANGUAGE_ARCHIVES[0]).apply();
+                    refreshStatus();
+                })
+                .show();
+        }
+    }
+
+    private void applySelectedLanguage() throws IOException {
+        int index = languageIndex();
+        File selected = languageArchive(index);
+        File active = new File(dataDirectory, "th095.dat");
+        String applied = getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getString(KEY_APPLIED_LANGUAGE, "");
+        if (selected.getName().equals(applied) && active.isFile()) return;
+        if (!selected.isFile()) throw new IOException("找不到语言数据 " + selected.getName());
+        if (selected.getAbsoluteFile().equals(active.getAbsoluteFile())) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(KEY_APPLIED_LANGUAGE, selected.getName()).apply();
+            return;
+        }
+
+        File japaneseBackup = new File(dataDirectory, "th095_jp.dat");
+        if (!selected.getName().equals("th095.dat") &&
+            !selected.getName().equals("th095_jp.dat") &&
+            !japaneseBackup.isFile() && active.isFile()) {
+            copyStream(new FileInputStream(active), japaneseBackup);
+        }
+        FileInputStream input = new FileInputStream(selected);
+        copyStream(input, active);
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_APPLIED_LANGUAGE, selected.getName()).apply();
     }
 
     private View buildUi() {
@@ -105,7 +245,7 @@ public class LauncherActivity extends Activity {
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("TH095 1.02a Android 移植 v1.0.0");
+        subtitle.setText("TH095 1.02a Android 移植 v" + BuildConfig.VERSION_NAME);
         subtitle.setTextColor(0xff9a9aa8);
         subtitle.setTextSize(13f);
         subtitle.setGravity(Gravity.CENTER);
@@ -160,6 +300,39 @@ public class LauncherActivity extends Activity {
         handedParams.topMargin = dp(8);
         root.addView(handedButton, handedParams);
 
+        cheatButton = new Button(this);
+        cheatButton.setAllCaps(false);
+        cheatButton.setTextSize(13f);
+        cheatButton.setPadding(dp(8), 0, dp(8), 0);
+        LinearLayout.LayoutParams cheatParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        cheatParams.topMargin = dp(6);
+        root.addView(cheatButton, cheatParams);
+
+        LinearLayout languageCard = new LinearLayout(this);
+        languageCard.setOrientation(LinearLayout.VERTICAL);
+        languageCard.setBackground(cardBackground());
+        languageCard.setPadding(dp(12), dp(6), dp(12), dp(2));
+
+        TextView languageTitle = new TextView(this);
+        languageTitle.setText("游戏语言");
+        languageTitle.setTextColor(0xff9a9aa8);
+        languageTitle.setTextSize(12f);
+        languageCard.addView(languageTitle);
+
+        languageSpinner = new Spinner(this);
+        ArrayAdapter<String> languageAdapter = languageAdapter();
+        languageAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        languageSpinner.setAdapter(languageAdapter);
+        languageSpinner.setPadding(0, 0, 0, 0);
+        languageCard.addView(languageSpinner, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+
+        LinearLayout.LayoutParams languageParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        languageParams.topMargin = dp(6);
+        root.addView(languageCard, languageParams);
+
         TextView help = new TextView(this);
         help.setText("操纵方法：\n"
             + "单指拖动移动，双指切换低速，三指超低速蓄力（移动只跟随第一根手指）\n"
@@ -181,6 +354,35 @@ public class LauncherActivity extends Activity {
         return scroll;
     }
 
+    private ArrayAdapter<String> languageAdapter() {
+        return new ArrayAdapter<String>(this,
+            android.R.layout.simple_spinner_item, LANGUAGE_LABELS) {
+            @Override public View getView(int position, View convertView, ViewGroup parent) {
+                TextView view = (TextView) super.getView(position, convertView, parent);
+                view.setTextColor(0xffeeeeee);
+                view.setTextSize(14f);
+                return view;
+            }
+
+            @Override public View getDropDownView(int position, View convertView,
+                                                  ViewGroup parent) {
+                TextView view = (TextView) super.getDropDownView(position, convertView, parent);
+                view.setTextColor(0xffeeeeee);
+                view.setTextSize(14f);
+                view.setPadding(dp(16), dp(10), dp(16), dp(10));
+                return view;
+            }
+        };
+    }
+
+    private GradientDrawable cardBackground() {
+        GradientDrawable card = new GradientDrawable();
+        card.setColor(0xff2a2a34);
+        card.setCornerRadius(dp(8));
+        card.setStroke(1, 0xff444450);
+        return card;
+    }
+
     private void refreshStatus() {
         File data = new File(dataDirectory, "th095.dat");
         File bgm = new File(dataDirectory, "thbgm.dat");
@@ -190,6 +392,7 @@ public class LauncherActivity extends Activity {
         text.append("数据目录：\n").append(dataDirectory.getAbsolutePath()).append("\n\n");
         text.append("th095.dat：").append(dataOk ? formatSize(data.length()) : "缺失").append('\n');
         text.append("thbgm.dat：").append(bgmOk ? formatSize(bgm.length()) : "缺失（可静音运行）");
+        text.append("\n语言：").append(languageLabel(languageIndex()));
         status.setText(text.toString());
         startButton.setEnabled(dataOk);
         startButton.setAlpha(dataOk ? 1.0f : 0.45f);
@@ -209,6 +412,16 @@ public class LauncherActivity extends Activity {
                 .show();
             return;
         }
+        try {
+            applySelectedLanguage();
+        } catch (IOException error) {
+            new AlertDialog.Builder(this)
+                .setTitle("语言数据切换失败")
+                .setMessage(String.valueOf(error.getMessage()))
+                .setPositiveButton("知道了", null)
+                .show();
+            return;
+        }
         startActivity(new Intent(this, GameActivity.class));
         finish();
     }
@@ -224,13 +437,32 @@ public class LauncherActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
-        if (requestCode != REQUEST_DATA && requestCode != REQUEST_BGM) return;
+        if (requestCode != REQUEST_DATA && requestCode != REQUEST_BGM &&
+            requestCode != REQUEST_LANGUAGE) return;
         Uri uri = data.getData();
-        String name = requestCode == REQUEST_DATA ? "th095.dat" : "thbgm.dat";
+        String name;
+        if (requestCode == REQUEST_LANGUAGE) {
+            if (pendingLanguageFile == null) return;
+            name = pendingLanguageFile;
+        } else {
+            name = requestCode == REQUEST_DATA ? "th095.dat" : "thbgm.dat";
+        }
         try {
             dataDirectory.mkdirs();
             copyStream(getContentResolver().openInputStream(uri),
                 new File(dataDirectory, name));
+            if (requestCode == REQUEST_LANGUAGE) {
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putString(KEY_LANGUAGE, name)
+                    .apply();
+                int index = 0;
+                for (int i = 0; i < LANGUAGE_ARCHIVES.length; i++)
+                    if (LANGUAGE_ARCHIVES[i].equals(name)) index = i;
+                languageInitializing = true;
+                languageSpinner.setSelection(index);
+                languageInitializing = false;
+                pendingLanguageFile = null;
+            }
             refreshStatus();
         } catch (Exception error) {
             Log.e(TAG, "import failed", error);
@@ -256,9 +488,14 @@ public class LauncherActivity extends Activity {
             try {
                 dataDirectory.mkdirs();
                 for (String name : names) {
+                    String assetPath = DATA_DIR + "/" + name;
                     File destination = new File(dataDirectory, name);
-                    if (destination.isFile() && destination.length() > 0) continue;
-                    copyStream(assets.open(DATA_DIR + "/" + name), destination);
+                    final long expected = assetLength(assets, assetPath);
+                    if (destination.isFile() && expected >= 0 &&
+                        destination.length() == expected) continue;
+                    if (destination.isFile() && expected < 0 &&
+                        destination.length() > 0) continue;
+                    copyAsset(assets, assetPath, destination, expected);
                     copied = true;
                 }
             } catch (IOException error) {
@@ -268,16 +505,60 @@ public class LauncherActivity extends Activity {
         }, "th095-assets").start();
     }
 
+    private long assetLength(AssetManager assets, String path) {
+        try (AssetFileDescriptor descriptor = assets.openFd(path)) {
+            return descriptor.getLength();
+        } catch (IOException error) {
+            return -1L;
+        }
+    }
+
+    private void copyAsset(AssetManager assets, String path, File destination,
+                           long expected) throws IOException {
+        File parent = destination.getParentFile();
+        if (parent != null) parent.mkdirs();
+        File temporary = new File(parent, destination.getName() + ".part");
+        try (InputStream input = assets.open(path);
+             OutputStream output = new FileOutputStream(temporary)) {
+            copyLoop(input, output);
+        }
+        if (expected >= 0 && temporary.length() != expected) {
+            temporary.delete();
+            throw new IOException("资源大小不匹配: " + path);
+        }
+        moveReplace(temporary, destination);
+    }
+
     private void copyStream(InputStream input, File destination) throws IOException {
         if (input == null) throw new IOException("无法读取文件");
-        OutputStream output = new FileOutputStream(destination);
+        File parent = destination.getParentFile();
+        if (parent != null) parent.mkdirs();
+        File temporary = new File(parent, destination.getName() + ".part");
         try {
-            byte[] buffer = new byte[1 << 16];
-            int count;
-            while ((count = input.read(buffer)) > 0) output.write(buffer, 0, count);
+            try (OutputStream output = new FileOutputStream(temporary)) {
+                copyLoop(input, output);
+            }
+            moveReplace(temporary, destination);
         } finally {
             try { input.close(); } catch (IOException ignored) { }
-            try { output.close(); } catch (IOException ignored) { }
+        }
+    }
+
+    private void copyLoop(InputStream input, OutputStream output) throws IOException {
+        byte[] buffer = new byte[1 << 16];
+        int count;
+        while ((count = input.read(buffer)) > 0) output.write(buffer, 0, count);
+    }
+
+    private void moveReplace(File source, File destination) throws IOException {
+        try {
+            Files.move(source.toPath(), destination.toPath(),
+                StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (Exception atomicFailure) {
+            if (destination.exists() && !destination.delete())
+                throw new IOException("无法替换 " + destination);
+            if (!source.renameTo(destination))
+                throw new IOException("无法重命名 " + source);
         }
     }
 

@@ -100,7 +100,8 @@ Edit-Text (Join-Path $Output 'PhotoGame.cpp') {
 Edit-Text (Join-Path $Output 'PhotoGame.cpp') {
     param($text)
     $decl = "namespace th095`n{`n"
-    $declNew = 'extern "C" bool th095_android_consume_analog_delta(float *deltaX, float *deltaY);' + "`n`n" + $decl
+    $declNew = 'extern "C" bool th095_android_consume_analog_delta(float *deltaX, float *deltaY);' + "`n" +
+               'extern "C" int th095_android_cheat_move();' + "`n`n" + $decl
     if (-not $text.Contains($decl)) { throw 'PhotoGame namespace anchor not found' }
     $text = $text.Replace($decl, $declNew)
 
@@ -112,22 +113,25 @@ Edit-Text (Join-Path $Output 'PhotoGame.cpp') {
         float analogX = 0.0f, analogY = 0.0f;
         if (th095_android_consume_analog_delta(&analogX, &analogY))
         {
-            float maxSpeed =
-                (this->cameraTrackingMode != PHOTO_PLAYER_CAMERA_TRACKING_FREE
-                     ? this->shotFile->focusedAxisSpeed
-                     : this->shotFile->normalAxisSpeed) *
-                this->movementScale;
-            if (this->cameraTrackingMode != PHOTO_PLAYER_CAMERA_TRACKING_FREE &&
-                PhotoGameInputMask(g_ControllerInputSlots[0].replayHistory.current,
-                                   TH_BUTTON_PHOTO) != 0)
-                maxSpeed *= 0.22f;
-            const float maxStep = maxSpeed * g_AnmGameSpeed;
-            const float length = sqrtf(analogX * analogX + analogY * analogY);
-            if (length > maxStep && length > 0.0f)
+            if (th095_android_cheat_move() == 0)
             {
-                const float scale = maxStep / length;
-                analogX *= scale;
-                analogY *= scale;
+                float maxSpeed =
+                    (this->cameraTrackingMode != PHOTO_PLAYER_CAMERA_TRACKING_FREE
+                         ? this->shotFile->focusedAxisSpeed
+                         : this->shotFile->normalAxisSpeed) *
+                    this->movementScale;
+                if (this->cameraTrackingMode != PHOTO_PLAYER_CAMERA_TRACKING_FREE &&
+                    PhotoGameInputMask(g_ControllerInputSlots[0].replayHistory.current,
+                                       TH_BUTTON_PHOTO) != 0)
+                    maxSpeed *= 0.22f;
+                const float maxStep = maxSpeed * g_AnmGameSpeed;
+                const float length = sqrtf(analogX * analogX + analogY * analogY);
+                if (length > maxStep && length > 0.0f)
+                {
+                    const float scale = maxStep / length;
+                    analogX *= scale;
+                    analogY *= scale;
+                }
             }
             if (g_AnmGameSpeed != 0.0f)
             {

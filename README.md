@@ -1,4 +1,4 @@
-# 東方文花帖 ～ Shoot the Bullet — Android ネイティブ移植 / Android Port (TH095)
+﻿# 東方文花帖 ～ Shoot the Bullet — Android ネイティブ移植 / Android Port (TH095)
 
 **这是 MinadukiTouka 制作的《東方文花帖 ～ Shoot the Bullet》（东方 Project 第 9.5 作，TH095，Touhou 9.5）的 Android 原生移植。**
 **This is an unofficial Android native port of Touhou 9.5: Shoot the Bullet (東方文花帖 ～ Shoot the Bullet).**
@@ -9,7 +9,7 @@
 | 名称 / Title | 東方文花帖 ～ Shoot the Bullet（Touhou 9.5 / TH095）Android Port |
 | 作者 / Author | **MinadukiTouka** |
 | 包名 / Package | `com.zun.th095` |
-| 版本 / Version | `1.0.0` (`versionCode 10000`) |
+| 版本 / Version | `1.0.1` (`versionCode 10001`) |
 | 类型 / Type | 非官方、非盈利的粉丝移植；C++ + SDL2 + OpenGL ES 3，**不是模拟器** |
 | 平台 / Platform | Android 9.0+（arm64-v8a / armeabi-v7a） |
 | 源码 / Source | <https://github.com/MinadukiTouka/th095> |
@@ -39,7 +39,14 @@ SDL2 + OpenGL ES 3 的 Android 平台层；游戏逻辑、ECL、SHT、PBG、存�
 - **战斗黑边 Z**：战斗场景只有 **ESC 对面的黑色区域**是 Z；按住蓄力，松开拍照
 - **惯用手按钮**：启动界面一键切换。右手模式 Esc 右上 / Z 左侧黑边；左手模式相反
 - **Esc**：细「≡」和圆形「Esc」按钮都等于键盘 Esc，Back 键同 Esc
-- **启动界面**：原版 `th095.exe` 图标、数据检查、分别导入 `th095.dat` / `thbgm.dat`、惯用手切换
+- **启动界面**：原版 `th095.exe` 图标、数据检查、分别导入 `th095.dat` / `thbgm.dat`、
+  惯用手按钮、作弊移动开关、语言下拉卡片
+- **语言下拉**：日文原文 / 繁中 / 英语。繁中使用 `th095c.dat`，英语使用原版
+  `th095e.dat`；文件放在数据目录或通过启动器导入
+- **作弊移动**：启动器开关；开启后触屏拖动取消每帧速度上限、Focus 不再减速
+- **资源完整性**：解包时先写 `.part` 再原子替换，并按 APK 内文件的真实长度校验；
+  旧版本留下的残缺 `th095.dat` / `thbgm.dat` 会被重新拷贝
+- **签名**：同时启用 v1 + v2 + v3，旧设备/不同安装器更容易接受
 - **拍照后连续控制**：黑边手指抬起只清 Z，不会把仍按住的移动手指一起释放
 - **60 fps**：请求并锁定 60 Hz 显示模式
 - **arm64 / armv7**：两套公开 APK
@@ -52,12 +59,12 @@ SDL2 + OpenGL ES 3 的 Android 平台层；游戏逻辑、ECL、SHT、PBG、存�
 
 ### 下载
 
-当前版本：[`v1.0.0`](https://github.com/MinadukiTouka/th095/releases/tag/v1.0.0)
+当前版本：[`v1.0.1`](https://github.com/MinadukiTouka/th095/releases/tag/v1.0.1)
 
 | 文件 | 大小 | SHA256 |
 | --- | --- | --- |
-| `th095-1.0.0-android-apk.apk`（arm64-v8a） | 5,430,398 B | `2c649c8ec9d39a5344e5369f9c6c5b26da8c58ed9059ed095dba887ca3d68345` |
-| `th095-1.0.0-android-armv7-apk.apk`（armeabi-v7a） | 4,451,998 B | `88b969d6d2595d38c0658243cf2ab6933ba15af3014b299d66258619dbc01ec6` |
+| `th095-1.0.1-android-apk.apk`（arm64-v8a） | 5,437,097 B | `de4d4c4040d5e5cdb0f481143f5f5ee87c3ba4248cf51d4698638f0683e9f7d3` |
+| `th095-1.0.1-android-armv7-apk.apk`（armeabi-v7a） | 4,458,157 B | `47c909171ca861f3d44cbc4ee1571d40fdb213f29a409047d5b27da5d7bbc615` |
 | `SHA256SUMS` | — | — |
 
 公开包只含移植代码、SDL2/FreeType 和自制启动器，不含 `th095.dat` / `thbgm.dat`，
@@ -90,13 +97,13 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
 # 公开包（arm64）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.0
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.1
 
 # armv7
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.0 -Abis armeabi-v7a
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.1 -Abis armeabi-v7a
 
 # 本地 full 包（把 game-data/th095/ 里的数据放进 APK，仅自用）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.0 -Full
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.1 -Full
 ```
 
 构建脚本会先运行 `scripts/prepare-source.ps1`，把上游源码复制到 `build/gen/th095-src`
@@ -140,3 +147,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -Versi
 
 本仓库不包含原版程序、图像、音乐或文本资源；公开 APK 也不包含 `th095.dat` / `thbgm.dat`。
 使用者必须合法持有原作，仅在个人、非商业环境中使用。
+
+

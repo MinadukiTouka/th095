@@ -101,6 +101,10 @@ android {
             storePassword = key["storePass"] as String
             keyAlias = key["alias"] as String
             keyPassword = key["keyPass"] as String
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+            enableV4Signing = true
         }
     }
 
@@ -124,6 +128,7 @@ android {
 
     buildFeatures {
         resValues = true
+        buildConfig = true
     }
 
     sourceSets {

@@ -57,8 +57,47 @@ try {
   Pop-Location
 }
 
+# AGP 9 on this toolchain emits only the v3 scheme. Re-sign explicitly with
+# v1 + v2 + v3 so older Android releases and adb installers accept the APK.
 $apk = Join-Path $androidDir "app\build\outputs\apk\release\app-release.apk"
 if (-not (Test-Path -LiteralPath $apk)) { throw "APK not found: $apk" }
+$apksigner = Join-Path $env:ANDROID_HOME "build-tools\36.0.0\apksigner.bat"
+$keystore = Join-Path $env:TH095_ROOT "secrets\debug.keystore"
+$keyAlias = "th095debug"
+$storePass = "android"
+$keyPass = "android"
+$keystoreProperties = Join-Path $env:TH095_ROOT "secrets\keystore.properties"
+if (Test-Path -LiteralPath $keystoreProperties) {
+    $props = @{}
+    Get-Content -LiteralPath $keystoreProperties | ForEach-Object {
+        if ($_ -match '^\s*([^#=]+)\s*=\s*(.*)$') { $props[$matches[1].Trim()] = $matches[2].Trim() }
+    }
+    if ($props.ContainsKey("storeFile")) {
+        $keystore = $props["storeFile"]
+        if (-not [IO.Path]::IsPathRooted($keystore)) {
+            $keystore = Join-Path (Split-Path $keystoreProperties -Parent) $keystore
+        }
+    }
+    if ($props.ContainsKey("keyAlias")) { $keyAlias = $props["keyAlias"] }
+    if ($props.ContainsKey("storePassword")) { $storePass = $props["storePassword"] }
+    if ($props.ContainsKey("keyPassword")) { $keyPass = $props["keyPassword"] }
+}
+if (-not (Test-Path -LiteralPath $apksigner)) { throw "apksigner not found: $apksigner" }
+if (-not (Test-Path -LiteralPath $keystore)) { throw "keystore not found: $keystore" }
+$jarsigner = Join-Path $env:JAVA_HOME "bin\jarsigner.exe"
+if (-not (Test-Path -LiteralPath $jarsigner)) { throw "jarsigner not found: $jarsigner" }
+$v1Apk = "$apk.v1"
+& $jarsigner -keystore $keystore -storepass $storePass -keypass $keyPass `
+    -signedjar $v1Apk $apk $keyAlias
+if ($LASTEXITCODE -ne 0) { throw "jarsigner failed ($LASTEXITCODE)" }
+$signedApk = "$apk.signed"
+& $apksigner sign --ks $keystore --ks-key-alias $keyAlias `
+    --ks-pass "pass:$storePass" --key-pass "pass:$keyPass" `
+    --v2-signing-enabled true --v3-signing-enabled true `
+    --v4-signing-enabled false --out $signedApk $v1Apk
+if ($LASTEXITCODE -ne 0) { throw "apksigner failed ($LASTEXITCODE)" }
+Move-Item -LiteralPath $signedApk -Destination $apk -Force
+Remove-Item -LiteralPath $v1Apk -Force -ErrorAction SilentlyContinue
 
 $dist = Join-Path $env:TH095_ROOT "dist"
 New-Item -ItemType Directory -Force $dist | Out-Null
@@ -74,3 +113,4 @@ Write-Host "APK: $target"
 Write-Host "size: $((Get-Item $target).Length) bytes"
 Write-Host "sha256: $hash"
 exit 0
+
