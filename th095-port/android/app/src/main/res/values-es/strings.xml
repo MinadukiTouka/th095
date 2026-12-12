@@ -31,4 +31,5 @@
     <string name="data_missing_message">Importa primero th095.dat de 1.02a o instala el paquete full.</string>
     <string name="language_file_not_found">No se encontraron datos de idioma: %1$s</string>
     <string name="language_not_installed_suffix"> (no instalado)</string>
+    <string name="official_site">Sitio oficial del port</string>
 </resources>
