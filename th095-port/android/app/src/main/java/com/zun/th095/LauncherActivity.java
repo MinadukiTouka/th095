@@ -11,6 +11,7 @@ import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.system.Os;
 import android.text.SpannableString;
 import android.text.style.UnderlineSpan;
 import android.util.Log;
@@ -32,8 +33,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 
 /**
@@ -760,8 +759,9 @@ public class LauncherActivity extends Activity {
 
     private void moveReplace(File source, File destination) throws IOException {
         try {
-            Files.move(source.toPath(), destination.toPath(),
-                StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            // android.system.Os.rename is available since API 21 and maps to
+            // rename(2), which atomically replaces an existing destination.
+            Os.rename(source.getAbsolutePath(), destination.getAbsolutePath());
         } catch (Exception atomicFailure) {
             if (destination.exists() && !destination.delete())
                 throw new IOException("无法替换 " + destination);
