@@ -11,6 +11,8 @@ import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.style.UnderlineSpan;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -48,6 +50,8 @@ public class LauncherActivity extends Activity {
     private static final String KEY_APPLIED_LANGUAGE = "th095_applied_language";
     private static final String KEY_PATCH_LANGUAGE = "th095_patch_language";
     private static final String KEY_UI_LANGUAGE = "th095_ui_language";
+    private static final String SITE_URL =
+        "https://minadukitouka.github.io/touka-touhou-droid/";
     private static final int REQUEST_DATA = 1;
     private static final int REQUEST_BGM = 2;
     private static final int REQUEST_LANGUAGE = 3;
@@ -551,6 +555,26 @@ public class LauncherActivity extends Activity {
             LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
         quitParams.topMargin = dp(4);
         root.addView(quit, quitParams);
+
+        TextView site = new TextView(this);
+        String siteLabel = getString(R.string.official_site);
+        String siteText = siteLabel + "\n" + SITE_URL;
+        SpannableString siteSpan = new SpannableString(siteText);
+        siteSpan.setSpan(new UnderlineSpan(), siteLabel.length() + 1,
+            siteText.length(), 0);
+        site.setText(siteSpan);
+        site.setTextColor(0xff7aa2ff);
+        site.setTextSize(12f);
+        site.setGravity(Gravity.CENTER);
+        site.setPadding(dp(8), dp(12), dp(8), dp(20));
+        site.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE_URL)));
+            } catch (Exception ignored) {
+            }
+        });
+        root.addView(site, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         return outer;
     }
 
