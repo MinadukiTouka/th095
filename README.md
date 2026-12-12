@@ -1,71 +1,142 @@
-﻿# 东方文花帖 ～ Shoot the Bullet（TH095 1.02a）Android 移植 v1.0.0
+# 東方文花帖 ～ Shoot the Bullet — Android ネイティブ移植 / Android Port (TH095)
 
-把《東方文花帖 ～ Shoot the Bullet》1.02a 移植到 Android 的个人项目。
+**这是 MinadukiTouka 制作的《東方文花帖 ～ Shoot the Bullet》（东方 Project 第 9.5 作，TH095，Touhou 9.5）的 Android 原生移植。**
+**This is an unofficial Android native port of Touhou 9.5: Shoot the Bullet (東方文花帖 ～ Shoot the Bullet).**
+**本プロジェクトは MinadukiTouka による『東方文花帖 ～ Shoot the Bullet』（東方 Project 第9.5作・TH095）の Android ネイティブ移植です。**
 
-上游技术底座是 [N0zoM1z0/th095](https://github.com/N0zoM1z0/th095)：
-一份对原版日文 1.02a `th095.exe` 的完整源码重建（MIT），
-函数级字节匹配完成，Windows i386 构建可完整通关；
-仓库还带一份基于 TH08 兼容层的 Linux i386 预览。
-
-本仓库只做**平台移植**：保留重建后的游戏逻辑，替换 Win32 / Direct3D 8 /
-DirectSound / DirectInput 运行时，目标为 Android arm64。
-
-> **本仓库不含任何原版游戏数据。** 运行需要自备合法持有的
-> `th095.dat` 与 `thbgm.dat`（日文 1.02a）。公开分发时不得内置或分发这些文件。
-
-## 当前状态
-
-| 维度 | 状态 |
+| 项目 / Item | 内容 |
 | --- | --- |
-| 上游调研与许可证 | 完成（MIT，可复用） |
-| 本机原版数据 | 已找到：`E:\水無月桐花\游戏\東方project\(TH09.5) ...zip`，`th095.exe` SHA-256 与上游 1.02a 完全一致 |
-| ARMv7 源码编译探针 | 84/84 个 `.cpp` 通过 |
-| ARM64 源码编译/链接 | 88/88 个 `.cpp` 通过，`libmain.so` 链接成功 |
-| APK（无数据） | arm64 5,430,398 字节；armv7 4,451,998 字节 |
-| APK（内置数据） | 148,660,022 字节（`-Full`，仅本地自用），已实机验证 |
-| 实机运行 | **已验证**：OnePlus PJE110 / Android 16 / arm64，标题、Mission Select、第一关、拍照、60 fps |
-| 启动界面 | 已实现（数据检查、导入、左右手切换、开始游戏），并提取原版 `th095.exe` 图标 |
+| 名称 / Title | 東方文花帖 ～ Shoot the Bullet（Touhou 9.5 / TH095）Android Port |
+| 作者 / Author | **MinadukiTouka** |
+| 包名 / Package | `com.zun.th095` |
+| 版本 / Version | `1.0.0` (`versionCode 10000`) |
+| 类型 / Type | 非官方、非盈利的粉丝移植；C++ + SDL2 + OpenGL ES 3，**不是模拟器** |
+| 平台 / Platform | Android 9.0+（arm64-v8a / armeabi-v7a） |
+| 源码 / Source | <https://github.com/MinadukiTouka/th095> |
+| 下载 / Releases | <https://github.com/MinadukiTouka/th095/releases> |
+| 测试与交流 QQ 群 | **1074127230** |
 
-## 操作
+---
 
-**操纵方法：**
+## 简体中文
+
+**東方文花帖 ～ Shoot the Bullet** 是上海爱丽丝幻乐团（Team Shanghai Alice / ZUN）2005 年发行的东方 Project 第 9.5 作。
+本移植基于 [N0zoM1z0/th095](https://github.com/N0zoM1z0/th095) 的 MIT 源码重建（对日文 1.02a `th095.exe`
+的函数级重实现），把 Win32 / Direct3D 8 / DirectSound / DirectInput 运行时替换为
+SDL2 + OpenGL ES 3 的 Android 平台层；游戏逻辑、ECL、SHT、PBG、存档和回放格式保持原版。
+
+**公开包不含游戏数据。** 需要自备合法持有的日文 1.02a `th095.dat` 与 `thbgm.dat`。
+
+- 源码：<https://github.com/MinadukiTouka/th095>
+- 下载：<https://github.com/MinadukiTouka/th095/releases>
+- 交流 / 测试 QQ 群：**1074127230**
+
+### 特性
+
+- **连续方向移动**：单指拖动，方向连续（非八方向）；原版速度是上限，上限以下 1:1 跟手
+- **三档速度**：单指高速；双指低速/瞄准（X）；三指追加 Z，进入 Z+低速的超低速蓄力
+- **非战斗全屏 Z**：标题、Mission Select、剧情对话等非战斗场景，点屏幕任意位置都是 Z
+- **战斗黑边 Z**：战斗场景只有 **ESC 对面的黑色区域**是 Z；按住蓄力，松开拍照
+- **惯用手按钮**：启动界面一键切换。右手模式 Esc 右上 / Z 左侧黑边；左手模式相反
+- **Esc**：细「≡」和圆形「Esc」按钮都等于键盘 Esc，Back 键同 Esc
+- **启动界面**：原版 `th095.exe` 图标、数据检查、分别导入 `th095.dat` / `thbgm.dat`、惯用手切换
+- **拍照后连续控制**：黑边手指抬起只清 Z，不会把仍按住的移动手指一起释放
+- **60 fps**：请求并锁定 60 Hz 显示模式
+- **arm64 / armv7**：两套公开 APK
+
+### 操纵方法
 
 - 单指拖动移动，双指切换低速，三指超低速蓄力（移动只跟随第一根手指）
 - 非战斗场景下，全屏幕任意地方都是 Z
 - 战斗场景下，ESC 对面的黑色区域是 Z（拍照）
 
-启动界面用按钮切换触屏惯用手：右手模式 Esc 在右上、Z 在左侧黑边；
-左手模式相反。Esc 按钮和返回键都发 Esc。
+### 下载
 
-公开包与 full 包都先进入启动界面：检查 `th095.dat` / `thbgm.dat`，
-可分别通过系统文件选择器导入；full 包首次启动会把内置数据解到
-`/sdcard/Android/data/com.zun.th095/files/th095/`。
+当前版本：[`v1.0.0`](https://github.com/MinadukiTouka/th095/releases/tag/v1.0.0)
 
-## 目录
+| 文件 | 大小 | SHA256 |
+| --- | --- | --- |
+| `th095-1.0.0-android-apk.apk`（arm64-v8a） | 5,430,398 B | `2c649c8ec9d39a5344e5369f9c6c5b26da8c58ed9059ed095dba887ca3d68345` |
+| `th095-1.0.0-android-armv7-apk.apk`（armeabi-v7a） | 4,451,998 B | `88b969d6d2595d38c0658243cf2ab6933ba15af3014b299d66258619dbc01ec6` |
+| `SHA256SUMS` | — | — |
+
+公开包只含移植代码、SDL2/FreeType 和自制启动器，不含 `th095.dat` / `thbgm.dat`，
+可以自由传播、转载、镜像。内置数据的 `-full` 包仅用于本地测试，不对外提供。
+
+### 安装
+
+公开包需要自备正版 1.02a 数据。应用不申请存储权限，推荐用启动界面导入：
+
+1. 安装 APK。
+2. 打开应用，在启动界面点 **导入 th095.dat**、**导入 thbgm.dat**，用系统文件选择器选中两个文件。
+3. 数据会复制到 `Android/data/com.zun.th095/files/th095/`；启动器显示大小后点「开始游戏」。
+
+也可以用 adb 手动放入：
+
+```bash
+adb push th095.dat thbgm.dat /sdcard/Android/data/com.zun.th095/files/th095/
+adb shell am start -n com.zun.th095/.LauncherActivity
+```
+
+首次进入游戏前请确认 `th095.dat` 约 17.9 MB、`thbgm.dat` 约 125 MB。
+
+### 构建
+
+本仓库**不包含**原版游戏数据、APK 和签名文件。Windows 下需要 JDK 17、Android SDK 36、NDK r27b、
+Gradle 9.8.2；工具链路径在 `tools/env.ps1` 中配置。
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force
+. .\tools\env.ps1
+
+# 公开包（arm64）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.0
+
+# armv7
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.0 -Abis armeabi-v7a
+
+# 本地 full 包（把 game-data/th095/ 里的数据放进 APK，仅自用）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.0 -Full
+```
+
+构建脚本会先运行 `scripts/prepare-source.ps1`，把上游源码复制到 `build/gen/th095-src`
+并应用 64 位与 Android 可移植性补丁；`third_party/th095/` 保持原样。
+`scripts/extract-icon.py` 从原版 `th095.exe` 提取 32×32 图标并生成 mipmap。
+
+> 注意：本机的 ndk-build 无法处理中文路径，`tools/env.ps1` 会建立 ASCII junction
+> `C:\th095ws`，构建实际在该路径下执行。
+
+### 已知问题
+
+- 切后台再回前台偶发 0.5 fps；已请求 60 Hz display mode，生命周期恢复仍在继续磨
+- 画面底部少量原版手柄提示是方框（字体缺 PUA 字形，不影响逻辑）
+- 三指/多指手势和剧情对话全屏 Z 已实现，但 adb 只能单指，需要玩家手动回归
+- 音频设备与 BGM 已能打开，未做延迟/左右声道的主观验证
+- 从桌面图标启动时，如果 Android 任务里还留着 GameActivity，会直接回游戏；
+  `am force-stop` 后从启动界面进入正常
+
+实机验证记录与截图见 [`docs/03-验证记录.md`](docs/03-验证记录.md) 和
+[`docs/screenshots/`](docs/screenshots/)。
+
+### 目录
 
 | 路径 | 内容 |
 | --- | --- |
-| `docs/01-调研与环境勘察.md` | 隔壁工程、工具链、上游、数据与设备结论 |
-| `PLAN.md` | 里程碑、架构、风险 |
-| `DECISIONS.md` | 技术决策记录 |
-| `third_party/th095/` | 上游源码重建（固定提交，保持原样） |
+| `third_party/th095/` | 上游 1.02a 源码重建（固定提交，保持原样；MIT） |
 | `third_party/th08/` | 上游 Linux 预览所用的 TH08 兼容层（MIT） |
-| `th095-port/platform/android/` | Android 平台层、兼容头、GLES3 D3D8 后端 |
-| `th095-port/android/` | Gradle 工程（`com.zun.th095`） |
-| `game-data/th095/` | 自备 `th095.dat` / `thbgm.dat`（不提交） |
-| `scripts/` | 构建、准备源码、安装脚本 |
-| `build/` | 生成源码与中间产物（不提交） |
-| `dist/` | APK 产物（不提交） |
+| `third_party/SDL2/`、`third_party/freetype/` | 平台依赖 |
+| `th095-port/platform/android/` | Win32/DSound/DInput/GDI 兼容层、GLES3 D3D8 后端、触屏 |
+| `th095-port/android/` | Gradle 工程、启动界面、GameActivity |
+| `scripts/` | 源码准备、构建、图标提取 |
+| `docs/` | 调研、验证、已知问题、截图 |
+| `game-data/th095/` | 自备数据（不提交） |
+| `build/`、`dist/` | 生成产物（不提交） |
 
-## 法律声明
+### 法律声明
 
 本项目为非官方、非盈利的技术研究项目，与上海爱丽丝幻乐团及 ZUN 无任何关联。
 《東方文花帖 ～ Shoot the Bullet》的著作权归上海爱丽丝幻乐团及 ZUN 所有。
-本项目不包含原版程序、图像、音乐或文本资源；使用者必须合法持有原作，
-仅在个人、非商业环境中使用。上游重建代码以 MIT 许可发布。
+上游源码重建以 MIT 许可发布；本仓库的 Android 平台层同样以 MIT 发布（见 `LICENSE`）。
 
-
-
-
-
-
+本仓库不包含原版程序、图像、音乐或文本资源；公开 APK 也不包含 `th095.dat` / `thbgm.dat`。
+使用者必须合法持有原作，仅在个人、非商业环境中使用。
