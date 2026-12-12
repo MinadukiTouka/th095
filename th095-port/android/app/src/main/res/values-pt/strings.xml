@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtitle_format">TH095 1.02a Port Android v%1$s</string>
+    <string name="start_game">Iniciar jogo</string>
+    <string name="import_data">Importar th095.dat</string>
+    <string name="import_bgm">Importar thbgm.dat</string>
+    <string name="handedness_right">Mão tátil: direita (Esc superior direito / Z barra esquerda)</string>
+    <string name="handedness_left">Mão tátil: esquerda (Esc superior esquerdo / Z barra direita)</string>
+    <string name="cheat_on">Movimento cheat: LIGADO (arrasto 1:1 / sem redução de focus; o replay pode dessincronizar)</string>
+    <string name="cheat_off">Movimento cheat: DESLIGADO</string>
+    <string name="game_language">Idioma dos dados</string>
+    <string name="game_lang_jp">Japonês</string>
+    <string name="game_lang_zh">Chinês tradicional</string>
+    <string name="game_lang_en">Inglês</string>
+    <string name="controls_help">Controles:\nUm dedo move, dois dedos para velocidade lenta, três para carga muito lenta (o movimento segue apenas o primeiro dedo).\nFora de combate, tocar em qualquer lugar é Z.\nEm combate, a barra preta oposta ao ESC é Z (foto).</string>
+    <string name="quit">Sair</string>
+    <string name="data_directory">Diretório de dados:</string>
+    <string name="missing">ausente</string>
+    <string name="missing_silent">ausente (sem som)</string>
+    <string name="status_language">Idioma:</string>
+    <string name="ui_language_hint">🌐 Idioma</string>
+    <string name="ui_system">Seguir o sistema</string>
+    <string name="game_data_not_installed">%1$s: dados não instalados</string>
+    <string name="language_missing_message">Selecione o arquivo de dados %1$s correspondente.</string>
+    <string name="import_action">Importar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="language_switch_failed">Falha ao trocar o idioma</string>
+    <string name="import_failed">Falha na importação</string>
+    <string name="ok">OK</string>
+    <string name="data_missing_title">th095.dat ausente</string>
+    <string name="data_missing_message">Importe primeiro o th095.dat da versão 1.02a ou instale o pacote full.</string>
+    <string name="language_file_not_found">Dados de idioma não encontrados: %1$s</string>
+    <string name="language_not_installed_suffix"> (não instalado)</string>
+</resources>
