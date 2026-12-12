@@ -17,7 +17,7 @@ val thirdPartyDir: File = File(workspaceDir, "third_party")
 fun prop(name: String): String? = (findProperty(name) as String?)?.takeIf { it.isNotBlank() }
 
 val abiList = (prop("th095.abis") ?: "arm64-v8a").split(',').map { it.trim() }.filter { it.isNotEmpty() }
-val minSdkLevel = (prop("th095.minSdk") ?: "28").toInt()
+val minSdkLevel = (prop("th095.minSdk") ?: "21").toInt()
 val appVersion = prop("th095.versionName") ?: "1.0.0"
 val appChannel = prop("th095.channel") ?: "release"
 val bundleGameData = (prop("th095.bundleGameData") ?: "false").toBoolean()
@@ -149,7 +149,9 @@ android {
     }
 
     packaging {
-        jniLibs { useLegacyPackaging = false }
+        // Android 5 cannot load uncompressed native libraries directly from
+        // the APK (extractNativeLibs=false is only honoured from API 23).
+        jniLibs { useLegacyPackaging = true }
     }
 
     compileOptions {
@@ -167,4 +169,3 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(assets, BundledAssets::outputDir)
     }
 }
-
