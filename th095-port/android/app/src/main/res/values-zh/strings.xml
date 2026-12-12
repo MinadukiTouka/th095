@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtitle_format">TH095 1.02a Android 移植 v%1$s</string>
+    <string name="start_game">开始游戏</string>
+    <string name="import_data">导入 th095.dat</string>
+    <string name="import_bgm">导入 thbgm.dat</string>
+    <string name="handedness_right">触屏惯用手：右手（Esc 右上 / Z 左侧黑边）</string>
+    <string name="handedness_left">触屏惯用手：左手（Esc 左上 / Z 右侧黑边）</string>
+    <string name="cheat_on">作弊移动：开（拖动 1:1 / Focus 不减速，回放可能失真）</string>
+    <string name="cheat_off">作弊移动：关</string>
+    <string name="game_language">游戏数据语言</string>
+    <string name="game_lang_jp">日文原文</string>
+    <string name="game_lang_zh">繁中</string>
+    <string name="game_lang_en">英语</string>
+    <string name="controls_help">操纵方法：\n单指拖动移动，双指切换低速，三指超低速蓄力（移动只跟随第一根手指）\n非战斗场景下，全屏幕任意地方都是Z\n战斗场景下，ESC对面的黑色区域是Z（拍照）</string>
+    <string name="quit">退出</string>
+    <string name="data_directory">数据目录：</string>
+    <string name="missing">缺失</string>
+    <string name="missing_silent">缺失（可静音运行）</string>
+    <string name="status_language">语言：</string>
+    <string name="ui_language_hint">🌐 语言</string>
+    <string name="ui_system">跟随系统</string>
+    <string name="game_data_not_installed">%1$s数据未安装</string>
+    <string name="language_missing_message">请选择对应版本的 %1$s 数据文件。</string>
+    <string name="import_action">导入</string>
+    <string name="cancel">取消</string>
+    <string name="language_switch_failed">语言数据切换失败</string>
+    <string name="import_failed">导入失败</string>
+    <string name="ok">知道了</string>
+    <string name="data_missing_title">缺少 th095.dat</string>
+    <string name="data_missing_message">请先导入原版 1.02a 的 th095.dat，或安装内置数据的 full 包。</string>
+    <string name="language_file_not_found">找不到语言数据：%1$s</string>
+    <string name="language_not_installed_suffix">（未安装）</string>
+</resources>
