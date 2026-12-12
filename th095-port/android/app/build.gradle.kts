@@ -18,7 +18,7 @@ fun prop(name: String): String? = (findProperty(name) as String?)?.takeIf { it.i
 
 val abiList = (prop("th095.abis") ?: "arm64-v8a").split(',').map { it.trim() }.filter { it.isNotEmpty() }
 val minSdkLevel = (prop("th095.minSdk") ?: "28").toInt()
-val appVersion = prop("th095.versionName") ?: "0.1.0"
+val appVersion = prop("th095.versionName") ?: "1.0.0"
 val appChannel = prop("th095.channel") ?: "release"
 val bundleGameData = (prop("th095.bundleGameData") ?: "false").toBoolean()
 
@@ -84,7 +84,7 @@ android {
         applicationId = "com.zun.th095"
         minSdk = minSdkLevel
         targetSdk = 36
-        versionCode = (prop("th095.versionCode") ?: "1").toInt()
+        versionCode = (prop("th095.versionCode") ?: "10000").toInt()
         versionName = appVersion
         ndk { abiFilters += abiList }
         externalNativeBuild { ndkBuild { } }
