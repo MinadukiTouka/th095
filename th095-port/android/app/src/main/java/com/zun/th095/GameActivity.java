@@ -102,6 +102,7 @@ public class GameActivity extends SDLActivity {
 
     /** Ask the panel for a fixed 60 Hz source; the game logic is 60 Hz. */
     private void requestDisplayRefreshRate() {
+        if (Build.VERSION.SDK_INT < 23) return;
         try {
             android.view.Display display = getWindowManager().getDefaultDisplay();
             android.view.Display.Mode best = null;
