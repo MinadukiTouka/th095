@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtitle_format">TH095 1.02a Port de Android v%1$s</string>
+    <string name="start_game">Iniciar juego</string>
+    <string name="import_data">Importar th095.dat</string>
+    <string name="import_bgm">Importar thbgm.dat</string>
+    <string name="handedness_right">Mano táctil: derecha (Esc arriba a la derecha / Z barra izquierda)</string>
+    <string name="handedness_left">Mano táctil: izquierda (Esc arriba a la izquierda / Z barra derecha)</string>
+    <string name="cheat_on">Movimiento trampa: ACTIVADO (arrastre 1:1 / sin reducción de focus; la repetición puede desincronizarse)</string>
+    <string name="cheat_off">Movimiento trampa: DESACTIVADO</string>
+    <string name="game_language">Idioma de los datos</string>
+    <string name="game_lang_jp">Japonés</string>
+    <string name="game_lang_zh">Chino tradicional</string>
+    <string name="game_lang_en">Inglés</string>
+    <string name="controls_help">Controles:\nUn dedo para mover, dos para velocidad lenta, tres para carga muy lenta (el movimiento sigue solo al primer dedo).\nFuera de combate, tocar en cualquier lugar es Z.\nEn combate, la barra negra opuesta a ESC es Z (foto).</string>
+    <string name="quit">Salir</string>
+    <string name="data_directory">Directorio de datos:</string>
+    <string name="missing">falta</string>
+    <string name="missing_silent">falta (sin sonido)</string>
+    <string name="status_language">Idioma:</string>
+    <string name="ui_language_hint">🌐 Idioma</string>
+    <string name="ui_system">Seguir el sistema</string>
+    <string name="game_data_not_installed">%1$s: datos no instalados</string>
+    <string name="language_missing_message">Selecciona el archivo de datos %1$s correspondiente.</string>
+    <string name="import_action">Importar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="language_switch_failed">Error al cambiar el idioma</string>
+    <string name="import_failed">Error de importación</string>
+    <string name="ok">OK</string>
+    <string name="data_missing_title">Falta th095.dat</string>
+    <string name="data_missing_message">Importa primero th095.dat de 1.02a o instala el paquete full.</string>
+    <string name="language_file_not_found">No se encontraron datos de idioma: %1$s</string>
+    <string name="language_not_installed_suffix"> (no instalado)</string>
+</resources>
