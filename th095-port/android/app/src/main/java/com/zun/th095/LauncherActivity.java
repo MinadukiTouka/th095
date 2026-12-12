@@ -5,10 +5,8 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.AssetManager;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -16,7 +14,6 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 
 import java.io.File;
@@ -41,7 +38,7 @@ public class LauncherActivity extends Activity {
     private Button startButton;
     private Button importDataButton;
     private Button importBgmButton;
-    private Switch handedSwitch;
+    private Button handedButton;
     private File dataDirectory;
 
     @Override
@@ -49,10 +46,11 @@ public class LauncherActivity extends Activity {
         super.onCreate(savedInstanceState);
         dataDirectory = dataDirectory();
         setContentView(buildUi());
-        handedSwitch.setChecked(isLeftHanded());
-        handedSwitch.setOnCheckedChangeListener((button, checked) ->
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putBoolean(KEY_LEFT_HANDED, checked).apply());
+        handedButton.setText(labelForHandedness());
+        handedButton.setOnClickListener(v -> {
+            setLeftHanded(!isLeftHanded());
+            handedButton.setText(labelForHandedness());
+        });
         refreshStatus();
         copyBundledAssets();
     }
@@ -66,6 +64,17 @@ public class LauncherActivity extends Activity {
     private boolean isLeftHanded() {
         return getSharedPreferences(PREFS, MODE_PRIVATE)
             .getBoolean(KEY_LEFT_HANDED, false);
+    }
+
+    private void setLeftHanded(boolean left) {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putBoolean(KEY_LEFT_HANDED, left).apply();
+    }
+
+    private String labelForHandedness() {
+        return "触屏惯用手：" + (isLeftHanded()
+            ? "左手（Esc 左上 / Z 右侧黑边）"
+            : "右手（Esc 右上 / Z 左侧黑边）");
     }
 
     private View buildUi() {
@@ -96,7 +105,7 @@ public class LauncherActivity extends Activity {
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("TH095 1.02a Android 移植");
+        subtitle.setText("TH095 1.02a Android 移植 v1.0.0");
         subtitle.setTextColor(0xff9a9aa8);
         subtitle.setTextSize(13f);
         subtitle.setGravity(Gravity.CENTER);
@@ -114,6 +123,7 @@ public class LauncherActivity extends Activity {
 
         startButton = new Button(this);
         startButton.setText("开始游戏");
+        startButton.setAllCaps(false);
         startButton.setTextSize(18f);
         startButton.setOnClickListener(v -> startGame());
         LinearLayout.LayoutParams startParams = new LinearLayout.LayoutParams(
@@ -125,9 +135,11 @@ public class LauncherActivity extends Activity {
         importRow.setOrientation(LinearLayout.HORIZONTAL);
         importDataButton = new Button(this);
         importDataButton.setText("导入 th095.dat");
+        importDataButton.setAllCaps(false);
         importDataButton.setOnClickListener(v -> pickFile(REQUEST_DATA));
         importBgmButton = new Button(this);
         importBgmButton.setText("导入 thbgm.dat");
+        importBgmButton.setAllCaps(false);
         importBgmButton.setOnClickListener(v -> pickFile(REQUEST_BGM));
         LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, dp(48), 1f);
         importRow.addView(importDataButton, half);
@@ -139,20 +151,20 @@ public class LauncherActivity extends Activity {
         importParams.topMargin = dp(8);
         root.addView(importRow, importParams);
 
-        handedSwitch = new Switch(this);
-        handedSwitch.setText("左手模式（Esc 在右上角，Z 区在左黑边）");
-        handedSwitch.setTextColor(0xffcccccc);
-        handedSwitch.setTextSize(13f);
-        handedSwitch.setPadding(dp(8), dp(12), dp(8), dp(4));
-        root.addView(handedSwitch, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        handedButton = new Button(this);
+        handedButton.setAllCaps(false);
+        handedButton.setTextSize(13f);
+        handedButton.setPadding(dp(8), 0, dp(8), 0);
+        LinearLayout.LayoutParams handedParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        handedParams.topMargin = dp(8);
+        root.addView(handedButton, handedParams);
 
         TextView help = new TextView(this);
-        help.setText("操作：单指拖动移动（最大速度为原版速度，以下 1:1 跟手）\n"
-            + "双指＝原版低速/瞄准；第三根手指＝Z+低速的第三速度\n"
-            + "单击屏幕＝Z（菜单/剧情对话等非战斗场景）\n"
-            + "任意一侧黑边按住＝Z 蓄力，松开拍照\n"
-            + "Esc 按钮或返回键打开菜单");
+        help.setText("操纵方法：\n"
+            + "单指拖动移动，双指切换低速，三指超低速蓄力（移动只跟随第一根手指）\n"
+            + "非战斗场景下，全屏幕任意地方都是Z\n"
+            + "战斗场景下，ESC对面的黑色区域是Z（拍照）");
         help.setTextColor(0xff8f8f9c);
         help.setTextSize(12f);
         help.setPadding(dp(8), dp(10), dp(8), dp(10));
@@ -160,6 +172,7 @@ public class LauncherActivity extends Activity {
 
         Button quit = new Button(this);
         quit.setText("退出");
+        quit.setAllCaps(false);
         quit.setOnClickListener(v -> finish());
         LinearLayout.LayoutParams quitParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(44));

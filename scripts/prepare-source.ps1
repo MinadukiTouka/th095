@@ -166,7 +166,30 @@ Edit-Text (Join-Path $Output 'PhotoGame.cpp') {
     $text.Replace($anchor, $anchor + $block)
 }
 
-# 6. STARTUPINFOA has four bytes of padding after cb on LP64. The i386-shaped
+# 6. Expose the combat/active-player state so the touch layer can use
+#    full-screen Z only outside combat and the black action bar in combat.
+Edit-Text (Join-Path $Output 'PhotoGame.cpp') {
+    param($text)
+    $old = "PhotoPlayer *g_PhotoPlayer; // Retail 0x004C4E70`n"
+    $new = $old + @'
+
+extern "C" int th095_android_combat_active()
+{
+    if (g_ActivePhotoGameTask == NULL)
+        return 0;
+    if (g_ActivePhotoGameTask->resultScreenActive != 0)
+        return 0;
+    if (g_PhotoPlayer == NULL)
+        return 0;
+    return g_PhotoPlayer->mode == PHOTO_PLAYER_MODE_ACTIVE;
+}
+
+'@ -replace "`r`n", "`n"
+    if (-not $text.Contains($old)) { throw 'PhotoGame player anchor not found' }
+    $text.Replace($old, $new)
+}
+
+# 7. STARTUPINFOA has four bytes of padding after cb on LP64. The i386-shaped
 #    "sizeof(struct) - sizeof(cb)" length overruns the object when memset starts
 #    at lpReserved; start the clear at lpReserved and end at the object end.
 Edit-Text (Join-Path $Output 'Main.cpp') {
@@ -177,7 +200,7 @@ Edit-Text (Join-Path $Output 'Main.cpp') {
     $text.Replace($old, $new)
 }
 
-# 7. Background stage object table: keep 32-bit offsets, resolve with the
+# 8. Background stage object table: keep 32-bit offsets, resolve with the
 #    stage-data base, and preserve the stage VM allocation.
 Edit-Text (Join-Path $Output 'Background.cpp') {
     param($text)

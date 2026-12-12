@@ -148,8 +148,8 @@ public class GameActivity extends SDLActivity {
                 RelativeLayout.LayoutParams.WRAP_CONTENT);
         params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
         params.addRule(isLeftHanded()
-                ? RelativeLayout.ALIGN_PARENT_RIGHT
-                : RelativeLayout.ALIGN_PARENT_LEFT);
+                ? RelativeLayout.ALIGN_PARENT_LEFT
+                : RelativeLayout.ALIGN_PARENT_RIGHT);
         params.setMargins(margin, margin, margin, margin);
         return params;
     }

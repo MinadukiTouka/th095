@@ -48,7 +48,6 @@ int main(int, char **)
         return 1;
     }
     th095_android_set_data_directory(dataDirectory.c_str());
-    __android_log_print(ANDROID_LOG_INFO, "th095", "data directory %s", dataDirectory.c_str());
 
     // The retail game expects these beside the executable and does not create
     // all of them itself.

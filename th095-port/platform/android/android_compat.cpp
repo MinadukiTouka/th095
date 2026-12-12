@@ -31,7 +31,6 @@
 #include FT_GLYPH_H
 #include FT_SYNTHESIS_H
 
-#define TH095_LOG(...) __android_log_print(ANDROID_LOG_INFO, "th095", __VA_ARGS__)
 #define TH095_ERR(...) __android_log_print(ANDROID_LOG_ERROR, "th095", __VA_ARGS__)
 
 namespace
@@ -293,7 +292,8 @@ struct TouchState
 };
 
 TouchState g_touch;
-int g_handedness = 1; // +1 right-handed (right bar), -1 left-handed
+int g_handedness = 1; // +1 right-handed (Esc right, Z left), -1 left-handed
+extern "C" int th095_android_combat_active();
 
 bool ScreenToPicture(float normalizedX, float normalizedY, float *x, float *y, bool *outside)
 {
@@ -321,9 +321,13 @@ void HandleTouchEvent(const SDL_Event &event)
         if (!ScreenToPicture(event.tfinger.x, event.tfinger.y, &x, &y, &outside)) return;
         if (outside)
         {
-            // Both black bars are the Z action area. Holding one charges the
-            // photo; releasing it takes the shot. This also provides the third
-            // speed when two fingers are already down (X + Z).
+            // Only the black bar opposite the Java Esc button is the Z area;
+            // the bar behind Esc is inert. Holding it charges; releasing it
+            // takes the shot. Two fingers + this bar gives X + Z.
+            const bool actionBar =
+                (g_handedness > 0 && x < 0.0f) ||
+                (g_handedness < 0 && x > 1.0f);
+            if (!actionBar) return;
             g_touch.barDown = true;
             g_touch.barId = event.tfinger.fingerId;
             g_touch.barDownTime = SDL_GetTicks();
@@ -355,19 +359,16 @@ void HandleTouchEvent(const SDL_Event &event)
     else if (event.type == SDL_FINGERUP)
     {
         const SDL_FingerID id = event.tfinger.fingerId;
-        if (g_touch.barDown && id == g_touch.barId)
+        // The bar finger is not part of `fingers`. Clear Z on its release even
+        // if the backend renumbered the pointer, so a movement finger that is
+        // still down keeps working immediately after the shot.
+        const bool playfieldFinger =
+            g_touch.fingers.find(id) != g_touch.fingers.end();
+        if (g_touch.barDown && !playfieldFinger)
         {
             g_touch.barDown = false;
             g_touch.barId = 0;
             return;
-        }
-        if (g_touch.barDown && g_touch.fingers.empty())
-        {
-            // Some input backends renumber the pointer between a synthetic
-            // DOWN/UP pair. If no playfield finger remains, do not leave Z
-            // latched forever.
-            g_touch.barDown = false;
-            g_touch.barId = 0;
         }
         g_touch.fingers.erase(id);
         if (id == g_touch.primary)
@@ -499,15 +500,18 @@ void FillKeyboard(BYTE *state, bool directInput)
     // touch/release pulse is Z (photo), two fingers hold X (aim), and the Java
     // overlay/black-bar tap supplies Escape.
     // Two fingers hold X (normal low speed). A third finger anywhere in the
-    // playfield adds Z, giving the TH095 third speed (X + Z). A short tap is
-    // the non-combat full-screen Z, and the black bar is the charging surface.
+    // playfield adds Z, giving the TH095 third speed (X + Z). Outside combat a
+    // short tap is full-screen Z; in combat only the action bar/third finger
+    // can provide Z (movement taps stay movement).
     if (g_touch.barDown && SDL_GetTicks() - g_touch.barDownTime > 30000)
     {
         g_touch.barDown = false;
         g_touch.barId = 0;
     }
-    const bool fire = g_touch.barDown || g_touch.fingers.size() >= 3 ||
+    const bool combat = th095_android_combat_active() != 0;
+    const bool tapFire = !combat &&
         static_cast<Sint32>(SDL_GetTicks() - g_touch.tapUntil) < 0;
+    const bool fire = g_touch.barDown || g_touch.fingers.size() >= 3 || tapFire;
     const bool aim = g_touch.fingers.size() >= 2;
     const bool escape = g_touch.escapePulse > 0;
     if (g_touch.escapePulse > 0) --g_touch.escapePulse;
@@ -796,8 +800,8 @@ LONG GetWindowLongA(HWND, int) { return 0; }
 BOOL WINNLSEnableIME(HWND, BOOL) { return TRUE; }
 BOOL GetKeyboardState(BYTE *state) { FillKeyboard(state, false); return TRUE; }
 BOOL SetKeyboardState(const BYTE *) { return TRUE; }
-int MessageBoxA(HWND, LPCSTR text, LPCSTR title, UINT) { fprintf(stderr, "%s: %s\n", title ? title : "TH08", text ? text : ""); return 0; }
-int MessageBoxW(HWND, LPCWSTR text, LPCWSTR title, UINT) { fwprintf(stderr, L"%ls: %ls\n", title ? title : L"TH08", text ? text : L""); return 0; }
+int MessageBoxA(HWND, LPCSTR, LPCSTR, UINT) { return 0; }
+int MessageBoxW(HWND, LPCWSTR, LPCWSTR, UINT) { return 0; }
 
 DWORD GetModuleFileNameA(HMODULE, LPSTR buffer, DWORD size)
 {
@@ -1209,14 +1213,14 @@ void EnsureAudio()
 {
     if (g_audioDevice != 0) return;
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
-    { fprintf(stderr, "th08-modern: SDL audio initialization failed: %s\n", SDL_GetError()); return; }
+    { return; }
     SDL_AudioSpec requested, obtained;
     memset(&requested, 0, sizeof(requested));
     requested.freq = 44100; requested.format = AUDIO_S16SYS; requested.channels = 2;
     requested.samples = 1024; requested.callback = AudioCallback;
     g_audioDevice = SDL_OpenAudioDevice(NULL, 0, &requested, &obtained, 0);
     if (g_audioDevice == 0)
-    { fprintf(stderr, "th08-modern: SDL audio device unavailable: %s\n", SDL_GetError()); return; }
+    { return; }
     SDL_PauseAudioDevice(g_audioDevice, 0);
 }
 
