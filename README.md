@@ -9,7 +9,7 @@
 | 名称 / Title | 東方文花帖 ～ Shoot the Bullet（Touhou 9.5 / TH095）Android Port |
 | 作者 / Author | **MinadukiTouka** |
 | 包名 / Package | `com.zun.th095` |
-| 版本 / Version | `1.0.5` (`versionCode 10005`) |
+| 版本 / Version | `1.0.6` (`versionCode 10006`) |
 | 类型 / Type | 非官方、非盈利的粉丝移植；C++ + SDL2 + OpenGL ES 3，**不是模拟器** |
 | 平台 / Platform | Android 9.0+（arm64-v8a / armeabi-v7a） |
 | 源码 / Source | <https://github.com/MinadukiTouka/th095> |
@@ -56,7 +56,8 @@ SDL2 + OpenGL ES 3 的 Android 平台层；游戏逻辑、ECL、SHT、PBG、存�
   **差异补丁**，但仍不包含 `th095.dat` / `thbgm.dat` 基底数据
 - **拍照后连续控制**：黑边手指抬起只清 Z，不会把仍按住的移动手指一起释放
 - **60 fps**：请求并锁定 60 Hz 显示模式
-- **arm64 / armv7**：两套公开 APK
+- **Android 5.0+**：minSdk 21；arm64-v8a / armeabi-v7a 两套公开 APK，
+  同时带 v1 签名，兼容 Android 5 的安装器
 
 ### 操纵方法
 
@@ -80,12 +81,12 @@ full 包数据约 146.5 MB；如果三份完整 dat 都塞进去约 179.9 MB，�
 
 ### 下载
 
-当前版本：[`v1.0.5`](https://github.com/MinadukiTouka/th095/releases/tag/v1.0.5)
+当前版本：[`v1.0.6`](https://github.com/MinadukiTouka/th095/releases/tag/v1.0.6)
 
 | 文件 | 大小 | SHA256 |
 | --- | --- | --- |
-| `th095-1.0.5-android-apk.apk`（arm64-v8a） | 8,681,271 B | `6bd69225ed04476627d47f9c91c133491ce44954c31adc17b6cd6f1821176729` |
-| `th095-1.0.5-android-armv7-apk.apk`（armeabi-v7a） | 7,702,331 B | `d10853d8466a6d4bb7b996514e9c3d09f2923df17b7b0684fe522c58d39168b3` |
+| `th095-1.0.6-android-apk.apk`（arm64-v8a） | 5,330,743 B | `8c284fb44e2e7b41c9e0fa92cd481a0778f6382f3c026bce581f763f16c5cb08` |
+| `th095-1.0.6-android-armv7-apk.apk`（armeabi-v7a） | 5,121,851 B | `86363888475615634fd78d13aacafedb8719211f55ad59412690c239101539c0` |
 | `SHA256SUMS` | — | — |
 
 公开包只含移植代码、SDL2/FreeType、自制启动器和 **繁中/英语差异补丁**，
@@ -119,13 +120,13 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
 # 公开包（arm64）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.5
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.6
 
 # armv7
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.5 -Abis armeabi-v7a
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.6 -Abis armeabi-v7a
 
 # 本地 full 包（把 game-data/th095/ 里的数据放进 APK，仅自用）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.5 -Full
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.6 -Full
 ```
 
 构建脚本会先运行 `scripts/prepare-source.ps1`，把上游源码复制到 `build/gen/th095-src`
@@ -171,6 +172,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -Versi
 `th095_zh.zip` / `th095_en.zip` 只是相对日文基底的差异补丁，不包含
 `th095.dat` / `thbgm.dat` 基底。使用者必须合法持有原作，仅在个人、
 非商业环境中使用；按 ZUN 对二次创作补丁的公开态度分发差异补丁。
+
+
+
 
 
 
