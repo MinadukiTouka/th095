@@ -2,10 +2,12 @@ package com.zun.th095;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.AssetManager;
+import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -30,6 +32,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.Locale;
 
 /**
  * TH10/TH08-style start screen: show data status, let the user import the two
@@ -44,12 +47,16 @@ public class LauncherActivity extends Activity {
     private static final String KEY_LANGUAGE = "th095_language";
     private static final String KEY_APPLIED_LANGUAGE = "th095_applied_language";
     private static final String KEY_PATCH_LANGUAGE = "th095_patch_language";
+    private static final String KEY_UI_LANGUAGE = "th095_ui_language";
     private static final int REQUEST_DATA = 1;
     private static final int REQUEST_BGM = 2;
     private static final int REQUEST_LANGUAGE = 3;
 
-    private static final String[] LANGUAGE_LABELS =
-        {"日文原文", "繁中", "英语"};
+    private static final String[] UI_CODES =
+        {"system", "zh", "ja", "en", "ru", "es", "pt"};
+    private static final String[] UI_NAMES =
+        {"", "中文", "日本語", "English", "Русский", "Español", "Português"};
+
     private static final String[] LANGUAGE_ARCHIVES =
         {"th095_jp.dat", "th095c.dat", "th095e.dat"};
     private static final String[] PATCH_ZIPS =
@@ -63,16 +70,60 @@ public class LauncherActivity extends Activity {
     private Button importBgmButton;
     private Button handedButton;
     private Button cheatButton;
+    private Spinner uiLanguageSpinner;
     private Spinner languageSpinner;
     private File dataDirectory;
     private String pendingLanguageFile;
     private boolean languageInitializing;
+    private boolean uiLanguageInitializing;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        String code = base.getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getString(KEY_UI_LANGUAGE, "system");
+        if (code == null || code.isEmpty() || code.equals("system")) {
+            super.attachBaseContext(base);
+            return;
+        }
+        Locale locale = new Locale(code);
+        Locale.setDefault(locale);
+        Configuration configuration = new Configuration(base.getResources().getConfiguration());
+        configuration.setLocale(locale);
+        super.attachBaseContext(base.createConfigurationContext(configuration));
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        String code = getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getString(KEY_UI_LANGUAGE, "system");
+        if (code == null || code.equals("system")) recreate();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         dataDirectory = dataDirectory();
         setContentView(buildUi());
+        uiLanguageInitializing = true;
+        uiLanguageSpinner.setSelection(uiLanguageIndex());
+        uiLanguageInitializing = false;
+        uiLanguageSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view,
+                                                 int position, long id) {
+                if (uiLanguageInitializing) return;
+                String code = UI_CODES[position];
+                String current = getSharedPreferences(PREFS, MODE_PRIVATE)
+                    .getString(KEY_UI_LANGUAGE, "system");
+                if (code.equals(current)) return;
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putString(KEY_UI_LANGUAGE, code).apply();
+                recreate();
+            }
+
+            @Override public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
         handedButton.setText(labelForHandedness());
         handedButton.setOnClickListener(v -> {
             setLeftHanded(!isLeftHanded());
@@ -117,9 +168,8 @@ public class LauncherActivity extends Activity {
     }
 
     private String labelForHandedness() {
-        return "触屏惯用手：" + (isLeftHanded()
-            ? "左手（Esc 左上 / Z 右侧黑边）"
-            : "右手（Esc 右上 / Z 左侧黑边）");
+        return getString(isLeftHanded()
+            ? R.string.handedness_left : R.string.handedness_right);
     }
 
     private boolean isCheatMove() {
@@ -133,14 +183,73 @@ public class LauncherActivity extends Activity {
     }
 
     private String labelForCheatMove() {
-        return "作弊移动：" + (isCheatMove()
-            ? "开（拖动 1:1 / Focus 不减速，回放可能失真）"
-            : "关");
+        return getString(isCheatMove() ? R.string.cheat_on : R.string.cheat_off);
     }
 
     private File japaneseArchive() {
         File backup = new File(dataDirectory, "th095_jp.dat");
         return backup.isFile() ? backup : new File(dataDirectory, "th095.dat");
+    }
+
+    private int uiLanguageIndex() {
+        String code = getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getString(KEY_UI_LANGUAGE, "system");
+        for (int i = 0; i < UI_CODES.length; i++)
+            if (UI_CODES[i].equals(code)) return i;
+        return 0;
+    }
+
+    private String gameLanguageName(int index) {
+        if (index == 1) return getString(R.string.game_lang_zh);
+        if (index == 2) return getString(R.string.game_lang_en);
+        return getString(R.string.game_lang_jp);
+    }
+
+    private ArrayAdapter<String> uiLanguageAdapter() {
+        String[] labels = new String[UI_CODES.length];
+        labels[0] = getString(R.string.ui_system);
+        for (int i = 1; i < labels.length; i++) labels[i] = UI_NAMES[i];
+        return new ArrayAdapter<String>(this,
+            android.R.layout.simple_spinner_item, labels) {
+            @Override public View getView(int position, View convertView, ViewGroup parent) {
+                TextView view = (TextView) super.getView(position, convertView, parent);
+                view.setTextColor(0xffeeeeee);
+                view.setTextSize(14f);
+                return view;
+            }
+
+            @Override public View getDropDownView(int position, View convertView,
+                                                  ViewGroup parent) {
+                TextView view = (TextView) super.getDropDownView(position, convertView, parent);
+                view.setTextColor(0xffeeeeee);
+                view.setTextSize(14f);
+                view.setPadding(dp(16), dp(10), dp(16), dp(10));
+                return view;
+            }
+        };
+    }
+
+    private ArrayAdapter<String> gameLanguageAdapter() {
+        String[] labels = new String[LANGUAGE_ARCHIVES.length];
+        for (int i = 0; i < labels.length; i++) labels[i] = gameLanguageName(i);
+        return new ArrayAdapter<String>(this,
+            android.R.layout.simple_spinner_item, labels) {
+            @Override public View getView(int position, View convertView, ViewGroup parent) {
+                TextView view = (TextView) super.getView(position, convertView, parent);
+                view.setTextColor(0xffeeeeee);
+                view.setTextSize(14f);
+                return view;
+            }
+
+            @Override public View getDropDownView(int position, View convertView,
+                                                  ViewGroup parent) {
+                TextView view = (TextView) super.getDropDownView(position, convertView, parent);
+                view.setTextColor(0xffeeeeee);
+                view.setTextSize(14f);
+                view.setPadding(dp(16), dp(10), dp(16), dp(10));
+                return view;
+            }
+        };
     }
 
     private String migrateLanguageCode(String value) {
@@ -165,8 +274,9 @@ public class LauncherActivity extends Activity {
     }
 
     private String languageLabel(int index) {
-        String suffix = languageInstalled(index) ? "" : "（未安装）";
-        return LANGUAGE_LABELS[index] + suffix;
+        String suffix = languageInstalled(index) ? "" :
+            getString(R.string.language_not_installed_suffix);
+        return gameLanguageName(index) + suffix;
     }
 
     private boolean languageInstalled(int index) {
@@ -190,13 +300,13 @@ public class LauncherActivity extends Activity {
         refreshStatus();
         if (!languageInstalled(position)) {
             new AlertDialog.Builder(this)
-                .setTitle(LANGUAGE_LABELS[position] + "数据未安装")
-                .setMessage("请选择对应版本的 " + archive + " 数据文件。")
-                .setPositiveButton("导入", (dialog, which) -> {
+                .setTitle(getString(R.string.game_data_not_installed, gameLanguageName(position)))
+                .setMessage(getString(R.string.language_missing_message, archive))
+                .setPositiveButton(getString(R.string.import_action), (dialog, which) -> {
                     pendingLanguageFile = archive;
                     pickFile(REQUEST_LANGUAGE);
                 })
-                .setNegativeButton("取消", (dialog, which) -> {
+                .setNegativeButton(getString(R.string.cancel), (dialog, which) -> {
                     languageInitializing = true;
                     languageSpinner.setSelection(0);
                     languageInitializing = false;
@@ -216,7 +326,7 @@ public class LauncherActivity extends Activity {
             // No full translated dat: use the Japanese base plus the changed
             // files extracted from th095_zh.zip / th095_en.zip.
             File japanese = japaneseArchive();
-            if (!japanese.isFile()) throw new IOException("缺少日文基底数据 th095.dat");
+            if (!japanese.isFile()) throw new IOException(getString(R.string.data_missing_title));
             if (japanese.getAbsoluteFile().equals(active.getAbsoluteFile())) {
                 // active is already the Japanese base
             } else {
@@ -234,7 +344,8 @@ public class LauncherActivity extends Activity {
         String applied = getSharedPreferences(PREFS, MODE_PRIVATE)
             .getString(KEY_APPLIED_LANGUAGE, "");
         if (selected.getName().equals(applied) && active.isFile()) return;
-        if (!selected.isFile()) throw new IOException("找不到语言数据 " + selected.getName());
+        if (!selected.isFile()) throw new IOException(
+            getString(R.string.language_file_not_found, selected.getName()));
         if (selected.getAbsoluteFile().equals(active.getAbsoluteFile())) {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putString(KEY_APPLIED_LANGUAGE, selected.getName()).apply();
@@ -256,7 +367,7 @@ public class LauncherActivity extends Activity {
         int index = languageIndex();
         if (index == 0 || languageArchive(index).isFile()) return;
         String zip = PATCH_ZIPS[index];
-        if (zip.isEmpty()) throw new IOException("缺少语言差异包");
+        if (zip.isEmpty()) throw new IOException(getString(R.string.language_switch_failed));
         File destination = new File(dataDirectory, "patches/" + PATCH_CODES[index]);
         AssetManager assets = getAssets();
         try (java.util.zip.ZipInputStream input =
@@ -276,14 +387,47 @@ public class LauncherActivity extends Activity {
         }
     }
 
+    private View buildUiLanguageBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackground(cardBackground());
+        bar.setPadding(dp(12), dp(4), dp(12), dp(0));
+
+        TextView hint = new TextView(this);
+        hint.setText(R.string.ui_language_hint);
+        hint.setTextColor(0xffeeeeee);
+        hint.setTextSize(15f);
+        hint.setPadding(0, 0, dp(8), 0);
+        bar.addView(hint);
+
+        uiLanguageSpinner = new Spinner(this);
+        ArrayAdapter<String> adapter = uiLanguageAdapter();
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        uiLanguageSpinner.setAdapter(adapter);
+        uiLanguageSpinner.setPadding(0, 0, 0, 0);
+        bar.addView(uiLanguageSpinner, new LinearLayout.LayoutParams(0, dp(48), 1f));
+        return bar;
+    }
+
     private View buildUi() {
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setBackgroundColor(0xff0d0d12);
+        int outerPad = dp(12);
+        outer.setPadding(outerPad, outerPad, outerPad, 0);
+        outer.addView(buildUiLanguageBar(), new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xff0d0d12);
+        outer.addView(scroll, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = dp(20);
+        int pad = dp(8);
         root.setPadding(pad, pad, pad, pad);
         scroll.addView(root, new ScrollView.LayoutParams(
             ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
@@ -304,7 +448,7 @@ public class LauncherActivity extends Activity {
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("TH095 1.02a Android 移植 v" + BuildConfig.VERSION_NAME);
+        subtitle.setText(getString(R.string.subtitle_format, BuildConfig.VERSION_NAME));
         subtitle.setTextColor(0xff9a9aa8);
         subtitle.setTextSize(13f);
         subtitle.setGravity(Gravity.CENTER);
@@ -321,7 +465,7 @@ public class LauncherActivity extends Activity {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         startButton = new Button(this);
-        startButton.setText("开始游戏");
+        startButton.setText(R.string.start_game);
         startButton.setAllCaps(false);
         startButton.setTextSize(18f);
         startButton.setOnClickListener(v -> startGame());
@@ -333,11 +477,11 @@ public class LauncherActivity extends Activity {
         LinearLayout importRow = new LinearLayout(this);
         importRow.setOrientation(LinearLayout.HORIZONTAL);
         importDataButton = new Button(this);
-        importDataButton.setText("导入 th095.dat");
+        importDataButton.setText(R.string.import_data);
         importDataButton.setAllCaps(false);
         importDataButton.setOnClickListener(v -> pickFile(REQUEST_DATA));
         importBgmButton = new Button(this);
-        importBgmButton.setText("导入 thbgm.dat");
+        importBgmButton.setText(R.string.import_bgm);
         importBgmButton.setAllCaps(false);
         importBgmButton.setOnClickListener(v -> pickFile(REQUEST_BGM));
         LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, dp(48), 1f);
@@ -374,13 +518,13 @@ public class LauncherActivity extends Activity {
         languageCard.setPadding(dp(12), dp(6), dp(12), dp(2));
 
         TextView languageTitle = new TextView(this);
-        languageTitle.setText("游戏语言");
+        languageTitle.setText(R.string.game_language);
         languageTitle.setTextColor(0xff9a9aa8);
         languageTitle.setTextSize(12f);
         languageCard.addView(languageTitle);
 
         languageSpinner = new Spinner(this);
-        ArrayAdapter<String> languageAdapter = languageAdapter();
+        ArrayAdapter<String> languageAdapter = gameLanguageAdapter();
         languageAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         languageSpinner.setAdapter(languageAdapter);
         languageSpinner.setPadding(0, 0, 0, 0);
@@ -393,45 +537,21 @@ public class LauncherActivity extends Activity {
         root.addView(languageCard, languageParams);
 
         TextView help = new TextView(this);
-        help.setText("操纵方法：\n"
-            + "单指拖动移动，双指切换低速，三指超低速蓄力（移动只跟随第一根手指）\n"
-            + "非战斗场景下，全屏幕任意地方都是Z\n"
-            + "战斗场景下，ESC对面的黑色区域是Z（拍照）");
+        help.setText(R.string.controls_help);
         help.setTextColor(0xff8f8f9c);
         help.setTextSize(12f);
         help.setPadding(dp(8), dp(10), dp(8), dp(10));
         root.addView(help);
 
         Button quit = new Button(this);
-        quit.setText("退出");
+        quit.setText(R.string.quit);
         quit.setAllCaps(false);
         quit.setOnClickListener(v -> finish());
         LinearLayout.LayoutParams quitParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
         quitParams.topMargin = dp(4);
         root.addView(quit, quitParams);
-        return scroll;
-    }
-
-    private ArrayAdapter<String> languageAdapter() {
-        return new ArrayAdapter<String>(this,
-            android.R.layout.simple_spinner_item, LANGUAGE_LABELS) {
-            @Override public View getView(int position, View convertView, ViewGroup parent) {
-                TextView view = (TextView) super.getView(position, convertView, parent);
-                view.setTextColor(0xffeeeeee);
-                view.setTextSize(14f);
-                return view;
-            }
-
-            @Override public View getDropDownView(int position, View convertView,
-                                                  ViewGroup parent) {
-                TextView view = (TextView) super.getDropDownView(position, convertView, parent);
-                view.setTextColor(0xffeeeeee);
-                view.setTextSize(14f);
-                view.setPadding(dp(16), dp(10), dp(16), dp(10));
-                return view;
-            }
-        };
+        return outer;
     }
 
     private GradientDrawable cardBackground() {
@@ -448,10 +568,14 @@ public class LauncherActivity extends Activity {
         boolean dataOk = data.isFile() && data.length() > 0;
         boolean bgmOk = bgm.isFile() && bgm.length() > 0;
         StringBuilder text = new StringBuilder();
-        text.append("数据目录：\n").append(dataDirectory.getAbsolutePath()).append("\n\n");
-        text.append("th095.dat：").append(dataOk ? formatSize(data.length()) : "缺失").append('\n');
-        text.append("thbgm.dat：").append(bgmOk ? formatSize(bgm.length()) : "缺失（可静音运行）");
-        text.append("\n语言：").append(languageLabel(languageIndex()));
+        text.append(getString(R.string.data_directory)).append('\n')
+            .append(dataDirectory.getAbsolutePath()).append("\n\n");
+        text.append("th095.dat: ").append(dataOk ? formatSize(data.length()) :
+            getString(R.string.missing)).append('\n');
+        text.append("thbgm.dat: ").append(bgmOk ? formatSize(bgm.length()) :
+            getString(R.string.missing_silent));
+        text.append('\n').append(getString(R.string.status_language))
+            .append(languageLabel(languageIndex()));
         status.setText(text.toString());
         startButton.setEnabled(dataOk);
         startButton.setAlpha(dataOk ? 1.0f : 0.45f);
@@ -465,9 +589,9 @@ public class LauncherActivity extends Activity {
         File data = new File(dataDirectory, "th095.dat");
         if (!data.isFile()) {
             new AlertDialog.Builder(this)
-                .setTitle("缺少 th095.dat")
-                .setMessage("请先导入原版 1.02a 的 th095.dat，或安装内置数据的 full 包。")
-                .setPositiveButton("知道了", null)
+                .setTitle(R.string.data_missing_title)
+                .setMessage(R.string.data_missing_message)
+                .setPositiveButton(R.string.ok, null)
                 .show();
             return;
         }
@@ -476,9 +600,9 @@ public class LauncherActivity extends Activity {
             applySelectedLanguage();
         } catch (IOException error) {
             new AlertDialog.Builder(this)
-                .setTitle("语言数据切换失败")
+                .setTitle(R.string.language_switch_failed)
                 .setMessage(String.valueOf(error.getMessage()))
-                .setPositiveButton("知道了", null)
+                .setPositiveButton(R.string.ok, null)
                 .show();
             return;
         }
@@ -527,9 +651,9 @@ public class LauncherActivity extends Activity {
         } catch (Exception error) {
             Log.e(TAG, "import failed", error);
             new AlertDialog.Builder(this)
-                .setTitle("导入失败")
+                .setTitle(R.string.import_failed)
                 .setMessage(String.valueOf(error.getMessage()))
-                .setPositiveButton("知道了", null)
+                .setPositiveButton(R.string.ok, null)
                 .show();
         }
     }
