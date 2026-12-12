@@ -1,4 +1,4 @@
-build/
+﻿build/
 dist/
 secrets/
 game-data/th095/
@@ -10,3 +10,7 @@ third_party/th095/.git/
 *.so
 .gradle/
 local.properties
+
+__pycache__/
+*.pyc
+
