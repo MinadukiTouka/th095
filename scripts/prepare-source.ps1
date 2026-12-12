@@ -193,7 +193,43 @@ extern "C" int th095_android_combat_active()
     $text.Replace($old, $new)
 }
 
-# 7. STARTUPINFOA has four bytes of padding after cb on LP64. The i386-shaped
+# 7. Language diff overlay: Japanese base archive + per-language changed files
+#    extracted from th095c.dat / th095e.dat. Only differing entries exist in the
+#    overlay, so common data is stored once.
+Edit-Text (Join-Path $Output 'FileSystem.cpp') {
+    param($text)
+    $ns = "namespace th095`n{`n"
+    if (-not $text.Contains($ns)) { throw 'FileSystem namespace anchor not found' }
+    $text = $text.Replace($ns,
+        'extern "C" void *th095_android_read_patch(const char *filename, unsigned int *size);' + "`n`n" + $ns)
+
+    $old = "        locals.size =`n            g_PbgArchive.GetEntryDecompressedSize(locals.entryName);"
+    $block = @'
+        unsigned int patchSize = 0;
+        void *patchData = th095_android_read_patch(locals.entryName, &patchSize);
+        if (patchData != NULL)
+        {
+            locals.size = static_cast<i32>(patchSize);
+            if (fileSize != NULL) *fileSize = locals.size;
+            locals.data = (LPBYTE)ZunMemory::Alloc(locals.size);
+            if (locals.data == NULL)
+            {
+                free(patchData);
+                goto error;
+            }
+            memcpy(locals.data, patchData, patchSize);
+            free(patchData);
+            LeaveFileSystemCriticalSection(SUPERVISOR_LOCK_FILE_IO);
+            g_Supervisor.criticalSectionLockCounts[SUPERVISOR_LOCK_FILE_IO]--;
+            goto done;
+        }
+        locals.size =
+'@ -replace "`r`n", "`n"
+    if (-not $text.Contains($old)) { throw 'FileSystem archive size anchor not found' }
+    $text.Replace($old, $block + "            g_PbgArchive.GetEntryDecompressedSize(locals.entryName);")
+}
+
+# 8. STARTUPINFOA has four bytes of padding after cb on LP64. The i386-shaped
 #    "sizeof(struct) - sizeof(cb)" length overruns the object when memset starts
 #    at lpReserved; start the clear at lpReserved and end at the object end.
 Edit-Text (Join-Path $Output 'Main.cpp') {
@@ -204,7 +240,7 @@ Edit-Text (Join-Path $Output 'Main.cpp') {
     $text.Replace($old, $new)
 }
 
-# 8. Background stage object table: keep 32-bit offsets, resolve with the
+# 9. Background stage object table: keep 32-bit offsets, resolve with the
 #    stage-data base, and preserve the stage VM allocation.
 Edit-Text (Join-Path $Output 'Background.cpp') {
     param($text)

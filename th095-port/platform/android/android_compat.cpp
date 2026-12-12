@@ -294,6 +294,7 @@ struct TouchState
 TouchState g_touch;
 int g_handedness = 1; // +1 right-handed (Esc right, Z left), -1 left-handed
 int g_cheatMove = 0;
+std::string g_patchLanguage;
 extern "C" int th095_android_combat_active();
 
 bool ScreenToPicture(float normalizedX, float normalizedY, float *x, float *y, bool *outside)
@@ -419,6 +420,45 @@ Java_com_zun_th095_GameActivity_nativeSetCheatMove(JNIEnv *, jclass, jint enable
 extern "C" int th095_android_cheat_move()
 {
     return g_cheatMove;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeSetPatchLanguage(JNIEnv *env, jclass, jstring language)
+{
+    g_patchLanguage.clear();
+    if (language == NULL) return;
+    const char *text = env->GetStringUTFChars(language, NULL);
+    if (text != NULL)
+    {
+        g_patchLanguage = text;
+        env->ReleaseStringUTFChars(language, text);
+    }
+}
+
+extern "C" void *th095_android_read_patch(const char *filename, unsigned int *size)
+{
+    if (size == NULL) return NULL;
+    *size = 0;
+    if (filename == NULL || g_patchLanguage.empty() || g_dataDirectory.empty())
+        return NULL;
+    std::string name(filename);
+    while (!name.empty() && (name[0] == '/' || name[0] == '\\')) name.erase(0, 1);
+    if (name.empty() || name.find("..") != std::string::npos) return NULL;
+    const std::string path =
+        g_dataDirectory + "/patches/" + g_patchLanguage + "/" + name;
+    FILE *file = fopen(path.c_str(), "rb");
+    if (file == NULL) return NULL;
+    if (fseek(file, 0, SEEK_END) != 0) { fclose(file); return NULL; }
+    const long length = ftell(file);
+    if (length <= 0 || length > 64 * 1024 * 1024) { fclose(file); return NULL; }
+    rewind(file);
+    void *buffer = malloc(static_cast<size_t>(length));
+    if (buffer == NULL) { fclose(file); return NULL; }
+    const size_t read = fread(buffer, 1, static_cast<size_t>(length), file);
+    fclose(file);
+    if (read != static_cast<size_t>(length)) { free(buffer); return NULL; }
+    *size = static_cast<unsigned int>(length);
+    return buffer;
 }
 
 void PumpSdlEvents(MSG *message, bool *hasMessage)

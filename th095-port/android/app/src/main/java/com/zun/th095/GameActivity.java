@@ -31,10 +31,12 @@ public class GameActivity extends SDLActivity {
     private static native void nativeTapEsc();
     private static native void nativeSetHandedness(int leftHanded);
     private static native void nativeSetCheatMove(int enabled);
+    private static native void nativeSetPatchLanguage(String patchLanguage);
 
     private static final String PREFS = "port";
     private static final String KEY_LEFT_HANDED = "th095_left_handed";
     private static final String KEY_CHEAT_MOVE = "th095_cheat_move";
+    private static final String KEY_PATCH_LANGUAGE = "th095_patch_language";
 
     private LinearLayout overlay;
 
@@ -59,6 +61,15 @@ public class GameActivity extends SDLActivity {
         }
     }
 
+    private void pushPatchLanguage() {
+        try {
+            String code = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getString(KEY_PATCH_LANGUAGE, "");
+            nativeSetPatchLanguage(code == null ? "" : code);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private boolean isLeftHanded() {
         SharedPreferences preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
         return preferences.getBoolean(KEY_LEFT_HANDED, false);
@@ -75,6 +86,7 @@ public class GameActivity extends SDLActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         addOverlay();
         pushCheatMove(isCheatMove());
+        pushPatchLanguage();
         requestDisplayRefreshRate();
     }
 
@@ -83,6 +95,7 @@ public class GameActivity extends SDLActivity {
         super.onResume();
         pushHandedness(isLeftHanded());
         pushCheatMove(isCheatMove());
+        pushPatchLanguage();
         placeOverlay();
         requestDisplayRefreshRate();
     }

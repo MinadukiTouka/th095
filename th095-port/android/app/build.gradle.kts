@@ -27,11 +27,15 @@ fun dataSourceDir(): File = File(prop("th095.data") ?: File(workspaceDir, "game-
 fun bundledFiles(): List<File> {
     if (!bundleGameData) return emptyList()
     val dir = dataSourceDir()
-    return listOf("th095.dat", "thbgm.dat").map { name ->
+    val required = listOf("th095.dat", "thbgm.dat").map { name ->
         val file = File(dir, name)
         if (!file.isFile) throw GradleException("th095.data: $name not found in $dir")
         file
     }
+    val optional = listOf("th095_zh.zip", "th095_en.zip")
+        .map { File(dir, it) }
+        .filter { it.isFile }
+    return required + optional
 }
 
 abstract class BundledAssets : DefaultTask() {

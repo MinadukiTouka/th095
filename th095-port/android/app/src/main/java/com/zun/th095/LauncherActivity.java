@@ -43,6 +43,7 @@ public class LauncherActivity extends Activity {
     private static final String KEY_CHEAT_MOVE = "th095_cheat_move";
     private static final String KEY_LANGUAGE = "th095_language";
     private static final String KEY_APPLIED_LANGUAGE = "th095_applied_language";
+    private static final String KEY_PATCH_LANGUAGE = "th095_patch_language";
     private static final int REQUEST_DATA = 1;
     private static final int REQUEST_BGM = 2;
     private static final int REQUEST_LANGUAGE = 3;
@@ -51,6 +52,10 @@ public class LauncherActivity extends Activity {
         {"日文原文", "繁中", "英语"};
     private static final String[] LANGUAGE_ARCHIVES =
         {"th095_jp.dat", "th095c.dat", "th095e.dat"};
+    private static final String[] PATCH_ZIPS =
+        {"", "th095_zh.zip", "th095_en.zip"};
+    private static final String[] PATCH_CODES =
+        {"", "zh", "en"};
 
     private TextView status;
     private Button startButton;
@@ -160,9 +165,22 @@ public class LauncherActivity extends Activity {
     }
 
     private String languageLabel(int index) {
-        File file = languageArchive(index);
-        String suffix = (index != 0 && !file.isFile()) ? "（未安装）" : "";
+        String suffix = languageInstalled(index) ? "" : "（未安装）";
         return LANGUAGE_LABELS[index] + suffix;
+    }
+
+    private boolean languageInstalled(int index) {
+        if (index == 0) return true;
+        if (languageArchive(index).isFile()) return true;
+        String zip = PATCH_ZIPS[index];
+        if (zip.isEmpty()) return false;
+        try {
+            String[] assets = getAssets().list(DATA_DIR);
+            if (assets != null)
+                for (String asset : assets) if (asset.equals(zip)) return true;
+        } catch (IOException ignored) {
+        }
+        return new File(dataDirectory, "patches/" + PATCH_CODES[index]).isDirectory();
     }
 
     private void onLanguageSelected(int position) {
@@ -170,8 +188,7 @@ public class LauncherActivity extends Activity {
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
             .putString(KEY_LANGUAGE, archive).apply();
         refreshStatus();
-        final File file = languageArchive(position);
-        if (position != 0 && !file.isFile()) {
+        if (!languageInstalled(position)) {
             new AlertDialog.Builder(this)
                 .setTitle(LANGUAGE_LABELS[position] + "数据未安装")
                 .setMessage("请选择对应版本的 " + archive + " 数据文件。")
@@ -195,6 +212,25 @@ public class LauncherActivity extends Activity {
         int index = languageIndex();
         File selected = languageArchive(index);
         File active = new File(dataDirectory, "th095.dat");
+        if (index != 0 && !selected.isFile()) {
+            // No full translated dat: use the Japanese base plus the changed
+            // files extracted from th095_zh.zip / th095_en.zip.
+            File japanese = japaneseArchive();
+            if (!japanese.isFile()) throw new IOException("缺少日文基底数据 th095.dat");
+            if (japanese.getAbsoluteFile().equals(active.getAbsoluteFile())) {
+                // active is already the Japanese base
+            } else {
+                copyStream(new FileInputStream(japanese), active);
+            }
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(KEY_PATCH_LANGUAGE, PATCH_CODES[index])
+                .putString(KEY_APPLIED_LANGUAGE, "th095_jp.dat")
+                .apply();
+            return;
+        }
+
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_PATCH_LANGUAGE, "").apply();
         String applied = getSharedPreferences(PREFS, MODE_PRIVATE)
             .getString(KEY_APPLIED_LANGUAGE, "");
         if (selected.getName().equals(applied) && active.isFile()) return;
@@ -211,10 +247,33 @@ public class LauncherActivity extends Activity {
             !japaneseBackup.isFile() && active.isFile()) {
             copyStream(new FileInputStream(active), japaneseBackup);
         }
-        FileInputStream input = new FileInputStream(selected);
-        copyStream(input, active);
+        copyStream(new FileInputStream(selected), active);
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
             .putString(KEY_APPLIED_LANGUAGE, selected.getName()).apply();
+    }
+
+    private void extractSelectedPatch() throws IOException {
+        int index = languageIndex();
+        if (index == 0 || languageArchive(index).isFile()) return;
+        String zip = PATCH_ZIPS[index];
+        if (zip.isEmpty()) throw new IOException("缺少语言差异包");
+        File destination = new File(dataDirectory, "patches/" + PATCH_CODES[index]);
+        AssetManager assets = getAssets();
+        try (java.util.zip.ZipInputStream input =
+                 new java.util.zip.ZipInputStream(assets.open(DATA_DIR + "/" + zip))) {
+            java.util.zip.ZipEntry entry;
+            byte[] buffer = new byte[1 << 16];
+            while ((entry = input.getNextEntry()) != null) {
+                if (entry.isDirectory()) continue;
+                File target = new File(destination, entry.getName());
+                File parent = target.getParentFile();
+                if (parent != null) parent.mkdirs();
+                try (OutputStream output = new FileOutputStream(target)) {
+                    int count;
+                    while ((count = input.read(buffer)) > 0) output.write(buffer, 0, count);
+                }
+            }
+        }
     }
 
     private View buildUi() {
@@ -413,6 +472,7 @@ public class LauncherActivity extends Activity {
             return;
         }
         try {
+            extractSelectedPatch();
             applySelectedLanguage();
         } catch (IOException error) {
             new AlertDialog.Builder(this)
