@@ -1,4 +1,4 @@
-﻿# 東方文花帖 ～ Shoot the Bullet — Android ネイティブ移植 / Android Port (TH095)
+# 東方文花帖 ～ Shoot the Bullet — Android ネイティブ移植 / Android Port (TH095)
 
 **这是 MinadukiTouka 制作的《東方文花帖 ～ Shoot the Bullet》（东方 Project 第 9.5 作，TH095，Touhou 9.5）的 Android 原生移植。**
 **This is an unofficial Android native port of Touhou 9.5: Shoot the Bullet (東方文花帖 ～ Shoot the Bullet).**
@@ -9,7 +9,7 @@
 | 名称 / Title | 東方文花帖 ～ Shoot the Bullet（Touhou 9.5 / TH095）Android Port |
 | 作者 / Author | **MinadukiTouka** |
 | 包名 / Package | `com.zun.th095` |
-| 版本 / Version | `1.0.3` (`versionCode 10300`) |
+| 版本 / Version | `1.0.3` (`versionCode 10003`) |
 | 类型 / Type | 非官方、非盈利的粉丝移植；C++ + SDL2 + OpenGL ES 3，**不是模拟器** |
 | 平台 / Platform | Android 9.0+（arm64-v8a / armeabi-v7a） |
 | 源码 / Source | <https://github.com/MinadukiTouka/th095> |
