@@ -6,11 +6,11 @@
 #include <jni.h>
 
 #include <android/log.h>
+#include <algorithm>
 #include <dlfcn.h>
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <glob.h>
-#include <iconv.h>
 #include <limits.h>
 #include <math.h>
 #include <map>
@@ -35,6 +35,8 @@
 
 namespace
 {
+#include "cp932_table.inc"
+
 enum HandleKind { HANDLE_FILE, HANDLE_THREAD, HANDLE_EVENT, HANDLE_MUTEX, HANDLE_FIND };
 
 struct LinuxHandle
@@ -164,23 +166,46 @@ DWORD CurrentThreadIdImpl()
 std::string ConvertCp932ToUtf8(const char *text, size_t length)
 {
     if (text == NULL || length == 0) return std::string();
-    iconv_t converter = iconv_open("UTF-8", "CP932");
-    if (converter == reinterpret_cast<iconv_t>(-1))
-        converter = iconv_open("UTF-8", "SHIFT_JIS");
-    if (converter == reinterpret_cast<iconv_t>(-1)) return std::string(text, length);
-
-    std::vector<char> output(length * 4 + 8, 0);
-    char *input = const_cast<char *>(text);
-    char *destination = &output[0];
-    size_t inputLeft = length;
-    size_t outputLeft = output.size() - 1;
-    if (iconv(converter, &input, &inputLeft, &destination, &outputLeft) == static_cast<size_t>(-1))
+    std::string output;
+    output.reserve(length * 3);
+    for (size_t i = 0; i < length; ++i)
     {
-        iconv_close(converter);
-        return std::string(text, length);
+        const unsigned char byte = static_cast<unsigned char>(text[i]);
+        if (byte < 0x80)
+        {
+            output.push_back(static_cast<char>(byte));
+            continue;
+        }
+        unsigned short key = byte;
+        size_t width = 1;
+        const bool lead = (byte >= 0x81 && byte <= 0x9F) ||
+                          (byte >= 0xE0 && byte <= 0xFC);
+        if (lead && i + 1 < length)
+        {
+            key = (static_cast<unsigned short>(byte) << 8) |
+                  static_cast<unsigned char>(text[i + 1]);
+            width = 2;
+        }
+        size_t low = 0, high = sizeof(kCp932Table) / sizeof(kCp932Table[0]);
+        while (low < high)
+        {
+            const size_t middle = (low + high) / 2;
+            if (kCp932Table[middle].key < key) low = middle + 1;
+            else high = middle;
+        }
+        if (low < sizeof(kCp932Table) / sizeof(kCp932Table[0]) &&
+            kCp932Table[low].key == key)
+        {
+            output.append(reinterpret_cast<const char *>(kCp932Table[low].bytes),
+                          kCp932Table[low].length);
+            i += width - 1;
+        }
+        else
+        {
+            output.append("?");
+        }
     }
-    iconv_close(converter);
-    return std::string(&output[0], destination - &output[0]);
+    return output;
 }
 
 const char *ResolveJapaneseFont()
@@ -692,13 +717,60 @@ BOOL SetCurrentDirectoryW(LPCWSTR path)
     return chdir(converted) == 0;
 }
 
+static bool WildcardMatch(const char *pattern, const char *name)
+{
+    while (*pattern != '\0')
+    {
+        if (*pattern == '*')
+        {
+            while (*pattern == '*') ++pattern;
+            if (*pattern == '\0') return true;
+            for (const char *cursor = name; ; ++cursor)
+            {
+                if (WildcardMatch(pattern, cursor)) return true;
+                if (*cursor == '\0') return false;
+            }
+        }
+        if (*pattern == '?')
+        {
+            if (*name == '\0') return false;
+            ++pattern;
+            ++name;
+            continue;
+        }
+        if (*pattern != *name) return false;
+        ++pattern;
+        ++name;
+    }
+    return *name == '\0';
+}
+
 HANDLE FindFirstFileA(LPCSTR pattern, WIN32_FIND_DATAA *data)
 {
-    glob_t result;
-    if (glob(pattern, 0, NULL, &result) != 0) return INVALID_HANDLE_VALUE;
+    if (pattern == NULL) return INVALID_HANDLE_VALUE;
+    std::string patternText(pattern);
+    const size_t slash = patternText.find_last_of('/');
+    const std::string directory = slash == std::string::npos
+        ? "." : (slash == 0 ? "/" : patternText.substr(0, slash));
+    const std::string mask = slash == std::string::npos
+        ? patternText : patternText.substr(slash + 1);
+    DIR *dir = opendir(directory.c_str());
+    if (dir == NULL) return INVALID_HANDLE_VALUE;
+
     FindHandle *handle = new FindHandle();
-    for (size_t i = 0; i < result.gl_pathc; ++i) handle->paths.push_back(result.gl_pathv[i]);
-    globfree(&result);
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
+            continue;
+        if (!WildcardMatch(mask.c_str(), entry->d_name)) continue;
+        if (directory == ".")
+            handle->paths.push_back(entry->d_name);
+        else
+            handle->paths.push_back(directory + "/" + entry->d_name);
+    }
+    closedir(dir);
+    std::sort(handle->paths.begin(), handle->paths.end());
     if (!FillFindData(handle, data)) { delete handle; return INVALID_HANDLE_VALUE; }
     return handle;
 }
