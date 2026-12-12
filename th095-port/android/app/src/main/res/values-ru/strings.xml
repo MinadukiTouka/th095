@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtitle_format">TH095 1.02a Android-порт v%1$s</string>
+    <string name="start_game">Начать игру</string>
+    <string name="import_data">Импорт th095.dat</string>
+    <string name="import_bgm">Импорт thbgm.dat</string>
+    <string name="handedness_right">Рука для сенсора: правая (Esc справа сверху / Z левая полоса)</string>
+    <string name="handedness_left">Рука для сенсора: левая (Esc слева сверху / Z правая полоса)</string>
+    <string name="cheat_on">Чит-движение: ВКЛ (перетаскивание 1:1 / без замедления фокуса; повтор может рассинхронизироваться)</string>
+    <string name="cheat_off">Чит-движение: ВЫКЛ</string>
+    <string name="game_language">Язык игровых данных</string>
+    <string name="game_lang_jp">Японский</string>
+    <string name="game_lang_zh">Традиционный китайский</string>
+    <string name="game_lang_en">Английский</string>
+    <string name="controls_help">Управление:\nОдин палец — движение, два пальца — медленный режим, три пальца — сверхмедленный заряд (движение следует только за первым пальцем).\nВне боя касание в любом месте — Z.\nВ бою Z — чёрная полоса напротив ESC (фото).</string>
+    <string name="quit">Выход</string>
+    <string name="data_directory">Каталог данных:</string>
+    <string name="missing">нет</string>
+    <string name="missing_silent">нет (без звука)</string>
+    <string name="status_language">Язык:</string>
+    <string name="ui_language_hint">🌐 Язык</string>
+    <string name="ui_system">Как в системе</string>
+    <string name="game_data_not_installed">%1$s: данные не установлены</string>
+    <string name="language_missing_message">Выберите соответствующий файл данных %1$s.</string>
+    <string name="import_action">Импорт</string>
+    <string name="cancel">Отмена</string>
+    <string name="language_switch_failed">Не удалось переключить язык</string>
+    <string name="import_failed">Ошибка импорта</string>
+    <string name="ok">OK</string>
+    <string name="data_missing_title">Нет th095.dat</string>
+    <string name="data_missing_message">Сначала импортируйте th095.dat от 1.02a или установите full-пакет.</string>
+    <string name="language_file_not_found">Данные языка не найдены: %1$s</string>
+    <string name="language_not_installed_suffix"> (не установлено)</string>
+</resources>
