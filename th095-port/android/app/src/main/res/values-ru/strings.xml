@@ -31,4 +31,5 @@
     <string name="data_missing_message">Сначала импортируйте th095.dat от 1.02a или установите full-пакет.</string>
     <string name="language_file_not_found">Данные языка не найдены: %1$s</string>
     <string name="language_not_installed_suffix"> (не установлено)</string>
+    <string name="official_site">Сайт порта</string>
 </resources>
