@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtitle_format">TH095 1.02a Android 移植 v%1$s</string>
+    <string name="start_game">ゲーム開始</string>
+    <string name="import_data">th095.dat をインポート</string>
+    <string name="import_bgm">thbgm.dat をインポート</string>
+    <string name="handedness_right">タッチ利き手：右（Esc 右上 / Z 左黒帯）</string>
+    <string name="handedness_left">タッチ利き手：左（Esc 左上 / Z 右黒帯）</string>
+    <string name="cheat_on">チート移動：オン（1:1 ドラッグ / フォーカス減速なし、リプレイがずれる場合あり）</string>
+    <string name="cheat_off">チート移動：オフ</string>
+    <string name="game_language">ゲームデータ言語</string>
+    <string name="game_lang_jp">日本語</string>
+    <string name="game_lang_zh">繁体字中国語</string>
+    <string name="game_lang_en">英語</string>
+    <string name="controls_help">操作方法：\n1本指ドラッグで移動、2本指で低速、3本指で超低速チャージ（移動は1本目の指のみ）\n非戦闘時は画面のどこでも Z\n戦闘時は ESC の反対側の黒帯が Z（撮影）</string>
+    <string name="quit">終了</string>
+    <string name="data_directory">データディレクトリ：</string>
+    <string name="missing">なし</string>
+    <string name="missing_silent">なし（無音で起動）</string>
+    <string name="status_language">言語：</string>
+    <string name="ui_language_hint">🌐 言語</string>
+    <string name="ui_system">システムに従う</string>
+    <string name="game_data_not_installed">%1$s データ未インストール</string>
+    <string name="language_missing_message">対応する %1$s データファイルを選択してください。</string>
+    <string name="import_action">インポート</string>
+    <string name="cancel">キャンセル</string>
+    <string name="language_switch_failed">言語データの切り替えに失敗</string>
+    <string name="import_failed">インポート失敗</string>
+    <string name="ok">OK</string>
+    <string name="data_missing_title">th095.dat がありません</string>
+    <string name="data_missing_message">先に 1.02a の th095.dat をインポートするか、full パッケージをインストールしてください。</string>
+    <string name="language_file_not_found">言語データが見つかりません：%1$s</string>
+    <string name="language_not_installed_suffix">（未インストール）</string>
+</resources>
