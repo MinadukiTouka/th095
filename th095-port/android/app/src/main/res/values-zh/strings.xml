@@ -31,4 +31,5 @@
     <string name="data_missing_message">请先导入原版 1.02a 的 th095.dat，或安装内置数据的 full 包。</string>
     <string name="language_file_not_found">找不到语言数据：%1$s</string>
     <string name="language_not_installed_suffix">（未安装）</string>
+    <string name="official_site">移植站官网</string>
 </resources>
