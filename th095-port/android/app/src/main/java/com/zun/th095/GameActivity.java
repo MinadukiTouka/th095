@@ -1,5 +1,6 @@
 package com.zun.th095;
 
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -39,6 +40,22 @@ public class GameActivity extends SDLActivity {
     private static final String KEY_PATCH_LANGUAGE = "th095_patch_language";
 
     private LinearLayout overlay;
+    private boolean returningToLauncher;
+
+    @Override
+    public void finish() {
+        if (!returningToLauncher) {
+            returningToLauncher = true;
+            try {
+                Intent intent = new Intent(this, LauncherActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP |
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
+            } catch (Throwable ignored) {
+            }
+        }
+        super.finish();
+    }
 
     private void tapEsc() {
         try {
