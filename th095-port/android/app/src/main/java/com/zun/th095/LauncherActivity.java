@@ -414,23 +414,13 @@ public class LauncherActivity extends Activity {
     }
 
     private View buildUi() {
-        LinearLayout outer = new LinearLayout(this);
-        outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(0xff0d0d12);
-        int outerPad = dp(12);
-        outer.setPadding(outerPad, outerPad, outerPad, 0);
-        outer.addView(buildUiLanguageBar(), new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xff0d0d12);
-        outer.addView(scroll, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = dp(8);
+        int pad = dp(20);
         root.setPadding(pad, pad, pad, pad);
         scroll.addView(root, new ScrollView.LayoutParams(
             ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
@@ -457,6 +447,12 @@ public class LauncherActivity extends Activity {
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, dp(4), 0, dp(16));
         root.addView(subtitle);
+
+        LinearLayout.LayoutParams uiLanguageParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        uiLanguageParams.topMargin = dp(2);
+        uiLanguageParams.bottomMargin = dp(12);
+        root.addView(buildUiLanguageBar(), uiLanguageParams);
 
         status = new TextView(this);
         status.setTextColor(0xffcccccc);
@@ -574,7 +570,7 @@ public class LauncherActivity extends Activity {
         });
         root.addView(site, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        return outer;
+        return scroll;
     }
 
     private GradientDrawable cardBackground() {
