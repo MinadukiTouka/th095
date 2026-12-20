@@ -48,6 +48,7 @@ public class LauncherActivity extends Activity {
     private static final String KEY_LANGUAGE = "th095_language";
     private static final String KEY_APPLIED_LANGUAGE = "th095_applied_language";
     private static final String KEY_PATCH_LANGUAGE = "th095_patch_language";
+    private static final String KEY_TEXT_ENCODING = "th095_text_encoding";
     private static final String KEY_UI_LANGUAGE = "th095_ui_language";
     private static final String SITE_URL =
         "https://minadukitouka.github.io/touka-touhou-droid/";
@@ -325,6 +326,10 @@ public class LauncherActivity extends Activity {
         int index = languageIndex();
         File selected = languageArchive(index);
         File active = new File(dataDirectory, "th095.dat");
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_TEXT_ENCODING,
+                index == 1 ? "gbk" : (index == 2 ? "utf-8" : "cp932"))
+            .apply();
         if (index != 0 && !selected.isFile()) {
             // No full translated dat: use the Japanese base plus the changed
             // files extracted from th095_zh.zip / th095_en.zip.
@@ -372,6 +377,12 @@ public class LauncherActivity extends Activity {
         String zip = PATCH_ZIPS[index];
         if (zip.isEmpty()) throw new IOException(getString(R.string.language_switch_failed));
         File destination = new File(dataDirectory, "patches/" + PATCH_CODES[index]);
+        // Old builds extracted additional (corrupt) entries into this folder.
+        // Always start from an empty directory so stale overlay files cannot
+        // shadow the current diff pack.
+        deleteTree(destination);
+        if (!destination.mkdirs() && !destination.isDirectory())
+            throw new IOException(getString(R.string.language_switch_failed));
         AssetManager assets = getAssets();
         try (java.util.zip.ZipInputStream input =
                  new java.util.zip.ZipInputStream(assets.open(DATA_DIR + "/" + zip))) {
@@ -388,6 +399,16 @@ public class LauncherActivity extends Activity {
                 }
             }
         }
+    }
+
+    private void deleteTree(File file) throws IOException {
+        if (file == null || !file.exists()) return;
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) deleteTree(child);
+        }
+        if (!file.delete() && file.exists())
+            throw new IOException(getString(R.string.language_switch_failed));
     }
 
     private View buildUiLanguageBar() {
