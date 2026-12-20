@@ -36,6 +36,9 @@
 namespace
 {
 #include "cp932_table.inc"
+#include "gbk_table.inc"
+
+int g_textEncoding = 0;
 
 enum HandleKind { HANDLE_FILE, HANDLE_THREAD, HANDLE_EVENT, HANDLE_MUTEX, HANDLE_FIND };
 
@@ -206,6 +209,98 @@ std::string ConvertCp932ToUtf8(const char *text, size_t length)
         }
     }
     return output;
+}
+
+std::string ConvertGbkToUtf8(const char *text, size_t length)
+{
+    if (text == NULL || length == 0) return std::string();
+    std::string output;
+    output.reserve(length * 3);
+    for (size_t i = 0; i < length; ++i)
+    {
+        const unsigned char byte = static_cast<unsigned char>(text[i]);
+        if (byte < 0x80)
+        {
+            output.push_back(static_cast<char>(byte));
+            continue;
+        }
+        if (byte == 0x80)
+        {
+            output.append("\xE2\x82\xAC");
+            continue;
+        }
+        if (byte >= 0x81 && byte <= 0xFE && i + 1 < length)
+        {
+            const unsigned short key =
+                (static_cast<unsigned short>(byte) << 8) |
+                static_cast<unsigned char>(text[i + 1]);
+            size_t low = 0, high = sizeof(kGbkTable) / sizeof(kGbkTable[0]);
+            while (low < high)
+            {
+                const size_t middle = (low + high) / 2;
+                if (kGbkTable[middle].key < key) low = middle + 1;
+                else high = middle;
+            }
+            if (low < sizeof(kGbkTable) / sizeof(kGbkTable[0]) &&
+                kGbkTable[low].key == key)
+            {
+                const unsigned int cp = kGbkTable[low].codepoint;
+                if (cp < 0x800)
+                {
+                    output.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+                    output.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+                }
+                else
+                {
+                    output.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+                    output.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+                    output.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+                }
+                ++i;
+                continue;
+            }
+        }
+        output.push_back('?');
+    }
+    return output;
+}
+
+bool IsValidUtf8(const char *text, size_t length)
+{
+    size_t i = 0;
+    while (i < length)
+    {
+        const unsigned char lead = static_cast<unsigned char>(text[i]);
+        if (lead < 0x80) { ++i; continue; }
+        size_t extra;
+        unsigned int value;
+        if ((lead & 0xE0) == 0xC0) { extra = 1; value = lead & 0x1F; }
+        else if ((lead & 0xF0) == 0xE0) { extra = 2; value = lead & 0x0F; }
+        else if ((lead & 0xF8) == 0xF0) { extra = 3; value = lead & 0x07; }
+        else return false;
+        if (i + extra >= length) return false;
+        for (size_t n = 1; n <= extra; ++n)
+        {
+            const unsigned char next = static_cast<unsigned char>(text[i + n]);
+            if ((next & 0xC0) != 0x80) return false;
+            value = (value << 6) | (next & 0x3F);
+        }
+        if ((extra == 1 && value < 0x80) ||
+            (extra == 2 && value < 0x800) ||
+            (extra == 3 && value < 0x10000) ||
+            value > 0x10FFFF) return false;
+        i += extra + 1;
+    }
+    return true;
+}
+
+std::string ConvertTextToUtf8(const char *text, size_t length)
+{
+    if (text == NULL || length == 0) return std::string();
+    if (g_textEncoding == 1) return ConvertGbkToUtf8(text, length);
+    if (g_textEncoding == 2 && IsValidUtf8(text, length))
+        return std::string(text, length);
+    return ConvertCp932ToUtf8(text, length);
 }
 
 const char *ResolveJapaneseFont()
@@ -456,7 +551,23 @@ Java_com_zun_th095_GameActivity_nativeSetPatchLanguage(JNIEnv *env, jclass, jstr
     if (text != NULL)
     {
         g_patchLanguage = text;
+        if (g_patchLanguage == "zh") g_textEncoding = 1;
+        else if (g_patchLanguage == "en") g_textEncoding = 2;
         env->ReleaseStringUTFChars(language, text);
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeSetTextEncoding(JNIEnv *env, jclass, jstring encoding)
+{
+    g_textEncoding = 0;
+    if (encoding == NULL) return;
+    const char *text = env->GetStringUTFChars(encoding, NULL);
+    if (text != NULL)
+    {
+        if (strcmp(text, "gbk") == 0) g_textEncoding = 1;
+        else if (strcmp(text, "utf-8") == 0) g_textEncoding = 2;
+        env->ReleaseStringUTFChars(encoding, text);
     }
 }
 
@@ -1050,7 +1161,7 @@ BOOL TextOutA(HDC dcRaw, int x, int y, LPCSTR text, int length)
     GdiDc *dc = static_cast<GdiDc *>(dcRaw);
     if (dc->bitmap == NULL || dc->font == NULL || dc->font->face == NULL) return FALSE;
 
-    std::string utf8 = ConvertCp932ToUtf8(text, static_cast<size_t>(length));
+    std::string utf8 = ConvertTextToUtf8(text, static_cast<size_t>(length));
     std::vector<uint32_t> codepoints;
     DecodeUtf8(utf8, codepoints);
 
