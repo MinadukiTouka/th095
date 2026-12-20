@@ -1,4 +1,4 @@
-# 東方文花帖 ～ Shoot the Bullet — Android ネイティブ移植 / Android Port (TH095)
+﻿# 東方文花帖 ～ Shoot the Bullet — Android ネイティブ移植 / Android Port (TH095)
 
 **这是 MinadukiTouka 制作的《東方文花帖 ～ Shoot the Bullet》（东方 Project 第 9.5 作，TH095，Touhou 9.5）的 Android 原生移植。**
 **This is an unofficial Android native port of Touhou 9.5: Shoot the Bullet (東方文花帖 ～ Shoot the Bullet).**
@@ -9,7 +9,7 @@
 | 名称 / Title | 東方文花帖 ～ Shoot the Bullet（Touhou 9.5 / TH095）Android Port |
 | 作者 / Author | **MinadukiTouka** |
 | 包名 / Package | `com.zun.th095` |
-| 版本 / Version | `1.0.7` (`versionCode 10007`) |
+| 版本 / Version | `1.0.8` (`versionCode 10008`) |
 | 类型 / Type | 非官方、非盈利的粉丝移植；C++ + SDL2 + OpenGL ES 3，**不是模拟器** |
 | 平台 / Platform | Android 9.0+（arm64-v8a / armeabi-v7a） |
 | 源码 / Source | <https://github.com/MinadukiTouka/th095> |
@@ -73,21 +73,21 @@ SDL2 + OpenGL ES 3 的 Android 平台层；游戏逻辑、ECL、SHT、PBG、存�
 | 文件 | 大小 | 内容 |
 | --- | --- | --- |
 | `th095.dat` | 17,960,600 B | 日文基底，262 个文件全量 |
-| `th095_zh.zip` | 1,662,223 B | 繁中不同的 139 个文件 |
-| `th095_en.zip` | 1,618,070 B | 英语不同的 138 个文件 |
+| `th095_zh.zip` | 1,565,147 B | 繁中不同的 135 个文件 |
+| `th095_en.zip` | 1,521,377 B | 英语不同的 134 个文件 |
 | `thbgm.dat` | 125,268,784 B | 共用 BGM |
 
-full 包数据约 146.5 MB；如果三份完整 dat 都塞进去约 179.9 MB，公共部分只存一份
+full 包数据约 146.3 MB；如果三份完整 dat 都塞进去约 179.9 MB，公共部分只存一份
 省约 33 MB。运行时读日文基底，选中繁中/英语后只叠加对应差异文件。
 
 ### 下载
 
-当前版本：[`v1.0.7`](https://github.com/MinadukiTouka/th095/releases/tag/v1.0.7)
+当前版本：[`v1.0.8`](https://github.com/MinadukiTouka/th095/releases/tag/v1.0.8)
 
 | 文件 | 大小 | SHA256 |
 | --- | --- | --- |
-| `th095-1.0.7-android-apk.apk`（arm64-v8a） | 5,330,743 B | `d0b5f15cb9a874c2bc5d1343310069b1bcdafa20a455f85d290540da7ba4b06b` |
-| `th095-1.0.7-android-armv7-apk.apk`（armeabi-v7a） | 5,121,851 B | `15c9cace067468a87706889aab075a4e722f122abea54d7de46b009c2740ccbf` |
+| `th095-1.0.8-android-apk.apk`（arm64-v8a） | 5,138,231 B | `c3969121ab9d2673682e4aee67139749761384f2609f7e7882202d50b85e612a` |
+| `th095-1.0.8-android-armv7-apk.apk`（armeabi-v7a） | 4,929,339 B | `9ee426cbf087c7b52d3820cc4c2937fcfab4cdb1beed8a3c3fe6d8aa2678fae4` |
 | `SHA256SUMS` | — | — |
 
 公开包只含移植代码、SDL2/FreeType、自制启动器和 **繁中/英语差异补丁**，
@@ -121,13 +121,13 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
 # 公开包（arm64）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.7
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.8
 
 # armv7
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.7 -Abis armeabi-v7a
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.8 -Abis armeabi-v7a
 
 # 本地 full 包（把 game-data/th095/ 里的数据放进 APK，仅自用）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.7 -Full
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.8 -Full
 ```
 
 构建脚本会先运行 `scripts/prepare-source.ps1`，把上游源码复制到 `build/gen/th095-src`
@@ -173,6 +173,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -Versi
 `th095_zh.zip` / `th095_en.zip` 只是相对日文基底的差异补丁，不包含
 `th095.dat` / `thbgm.dat` 基底。使用者必须合法持有原作，仅在个人、
 非商业环境中使用；按 ZUN 对二次创作补丁的公开态度分发差异补丁。
+
+
 
 
 
