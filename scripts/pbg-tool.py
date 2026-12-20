@@ -144,11 +144,13 @@ class Archive:
         end = self.entries[index + 1][1]
         compressed_size = end - offset
         chunk = self.raw[offset:end]
-        if compressed_size == size:
-            return chunk
+        # Entries are decrypted even when compressed_size == size; the
+        # uncompressed path is still XOR-obfuscated (mission.msg, jpg, wav...).
         checksum = sum(name.encode("ascii")) & 0xFF
         xor_value, xor_step, block, maximum = PROFILES[checksum % 8]
         chunk = crypt(chunk, compressed_size, xor_value, xor_step, block, min(maximum, compressed_size))
+        if compressed_size == size:
+            return chunk
         return lzss(chunk, size)
 
     def extract(self, directory):
