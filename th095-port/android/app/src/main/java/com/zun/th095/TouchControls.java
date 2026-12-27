@@ -245,7 +245,7 @@ public final class TouchControls {
         view.setX(centerX - wPx / 2.0f);
         view.setY(centerY - hPx / 2.0f);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP,
-            c.kind == CTL_MOVE ? 12f : (c.kind == CTL_SKIP || c.kind == CTL_MENU ? 11f : 15f));
+            c.kind == CTL_MOVE ? 10f : (c.kind == CTL_SKIP || c.kind == CTL_MENU ? 9f : 11f));
         view.setAlpha(editor ? (c.visible ? Math.max(0.35f, c.opacity) : 0.25f) : c.opacity);
     }
 
@@ -256,19 +256,7 @@ public final class TouchControls {
         int action = e.getActionMasked();
         if (kind == CTL_MOVE) return false;
         if (kind == CTL_PAUSE) {
-            if (action == MotionEvent.ACTION_DOWN) {
-                pauseMenuTriggered = false;
-                handler.removeCallbacks(pauseLongPress);
-                handler.postDelayed(pauseLongPress, PAUSE_LONG_MS);
-                return true;
-            }
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                handler.removeCallbacks(pauseLongPress);
-                if (!pauseMenuTriggered && action == MotionEvent.ACTION_UP)
-                    listener.tapEsc();
-                pauseMenuTriggered = false;
-                return true;
-            }
+            if (action == MotionEvent.ACTION_UP) listener.tapEsc();
             return true;
         }
         if (kind == CTL_MENU) {
@@ -633,14 +621,14 @@ public final class TouchControls {
         for (int i = 0; i < CTL_COUNT; ++i) {
             Control c = new Control();
             c.kind = i;
-            c.x = 0.5f; c.y = 0.5f; c.opacity = 0.65f; c.visible = true;
+            c.x = 0.5f; c.y = 0.5f; c.opacity = 0.55f; c.visible = true;
             out[i] = c;
         }
         Control move = out[CTL_MOVE];
-        move.x = land ? 0.30f : 0.40f;
-        move.y = land ? 0.62f : 0.55f;
-        move.w = land ? 0.28f : 0.40f;
-        move.h = land ? 0.42f : 0.28f;
+        move.x = 0.5f;
+        move.y = 0.5f;
+        move.w = 0.05f;
+        move.h = 0.05f;
         move.opacity = 0.25f;
         move.visible = false;
 
@@ -650,11 +638,11 @@ public final class TouchControls {
 
         out[CTL_BOMB].x = land ? 0.82f : 0.84f;
         out[CTL_BOMB].y = land ? 0.61f : 0.70f;
-        out[CTL_BOMB].w = out[CTL_BOMB].h = 12.0f;
+        out[CTL_BOMB].w = out[CTL_BOMB].h = 11.0f;
 
         out[CTL_FOCUS].x = land ? 0.76f : 0.62f;
         out[CTL_FOCUS].y = land ? 0.89f : 0.93f;
-        out[CTL_FOCUS].w = out[CTL_FOCUS].h = 13.0f;
+        out[CTL_FOCUS].w = out[CTL_FOCUS].h = 12.0f;
 
         out[CTL_SKIP].x = land ? 0.81f : 0.72f;
         out[CTL_SKIP].y = land ? 0.45f : 0.10f;
