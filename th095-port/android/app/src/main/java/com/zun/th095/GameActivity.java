@@ -272,7 +272,9 @@ public class GameActivity extends SDLActivity implements PortMenu.Listener, Touc
 
         Button menu = overlayButton("\u2261");
         menu.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { tapEsc(); }
+            @Override public void onClick(View view) {
+                if (portMenu != null) portMenu.show();
+            }
         });
         Button esc = roundEscButton();
         esc.setOnClickListener(new View.OnClickListener() {
@@ -284,18 +286,6 @@ public class GameActivity extends SDLActivity implements PortMenu.Listener, Touc
         mLayout.addView(overlay, overlayParams());
         overlay.bringToFront();
         portMenu = new PortMenu(this, mLayout, overlay, this);
-        menu.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View view) {
-                portMenu.showFromTouch();
-                return true;
-            }
-        });
-        esc.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View view) {
-                portMenu.showFromTouch();
-                return true;
-            }
-        });
         pushHandedness(isLeftHanded());
     }
 
