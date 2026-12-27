@@ -9,7 +9,7 @@
 | 名称 / Title | 東方文花帖 ～ Shoot the Bullet（Touhou 9.5 / TH095）Android Port |
 | 作者 / Author | **MinadukiTouka** |
 | 包名 / Package | `com.zun.th095` |
-| 版本 / Version | `1.1.3` (`versionCode 10103`) |
+| 版本 / Version | `1.1.2` (`versionCode 10102`) |
 | 类型 / Type | 非官方、非盈利的粉丝移植；C++ + SDL2 + OpenGL ES 3，**不是模拟器** |
 | 平台 / Platform | Android 9.0+（arm64-v8a / armeabi-v7a） |
 | 源码 / Source | <https://github.com/MinadukiTouka/th095> |
@@ -92,12 +92,12 @@ full 包数据约 146.3 MB；如果三份完整 dat 都塞进去约 179.9 MB，�
 
 ### 下载
 
-当前版本：[`v1.1.3`](https://github.com/MinadukiTouka/th095/releases/tag/v1.1.3)
+当前版本：[`v1.1.2`](https://github.com/MinadukiTouka/th095/releases/tag/v1.1.2)
 
 | 文件 | 大小 | SHA256 |
 | --- | --- | --- |
-| `th095-1.1.3-android-apk.apk`（arm64-v8a） | 5,252,919 B | `d53d8d0e7859e0778964560d85a873b9f1ef04486028f7ef9d5a62d414e097e5` |
-| `th095-1.1.3-android-armv7-apk.apk`（armeabi-v7a） | 5,044,027 B | `40d1a54aba749dfbbaaa6f49e4743de2cf7a8f7c56dea4d3a09bb3743d0f87a9` |
+| `th095-1.1.2-android-apk.apk`（arm64-v8a） | 5,252,919 B | `a4a6d5a49096c04cdcb2a7cb3ab58972b4f5a812403e10530c1b85f6959c1db9` |
+| `th095-1.1.2-android-armv7-apk.apk`（armeabi-v7a） | 5,044,027 B | `9ae0a8cb24deb41258b58ee024c214c7639bf339baaa81d56a9806b99928f038` |
 | `SHA256SUMS` | — | — |
 
 公开包只含移植代码、SDL2/FreeType、自制启动器和 **繁中/英语差异补丁**，
@@ -131,13 +131,13 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
 # 公开包（arm64）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.1.3
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.1.2
 
 # armv7
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.1.3 -Abis armeabi-v7a
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.1.2 -Abis armeabi-v7a
 
 # 本地 full 包（把 game-data/th095/ 里的数据放进 APK，仅自用）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.1.3 -Full
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.1.2 -Full
 ```
 
 构建脚本会先运行 `scripts/prepare-source.ps1`，把上游源码复制到 `build/gen/th095-src`
@@ -183,6 +183,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -Versi
 `th095_zh.zip` / `th095_en.zip` 只是相对日文基底的差异补丁，不包含
 `th095.dat` / `thbgm.dat` 基底。使用者必须合法持有原作，仅在个人、
 非商业环境中使用；按 ZUN 对二次创作补丁的公开态度分发差异补丁。
+
 
 
 
