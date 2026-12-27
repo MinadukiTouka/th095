@@ -294,13 +294,26 @@ bool IsValidUtf8(const char *text, size_t length)
     return true;
 }
 
+std::string g_cachedText;
+std::string g_cachedUtf8;
+int g_cachedEncoding = -1;
+
 std::string ConvertTextToUtf8(const char *text, size_t length)
 {
     if (text == NULL || length == 0) return std::string();
-    if (g_textEncoding == 1) return ConvertGbkToUtf8(text, length);
-    if (g_textEncoding == 2 && IsValidUtf8(text, length))
-        return std::string(text, length);
-    return ConvertCp932ToUtf8(text, length);
+    if (g_cachedEncoding == g_textEncoding &&
+        g_cachedText.size() == length &&
+        memcmp(g_cachedText.data(), text, length) == 0)
+        return g_cachedUtf8;
+    std::string result;
+    if (g_textEncoding == 1) result = ConvertGbkToUtf8(text, length);
+    else if (g_textEncoding == 2 && IsValidUtf8(text, length))
+        result.assign(text, length);
+    else result = ConvertCp932ToUtf8(text, length);
+    g_cachedText.assign(text, length);
+    g_cachedUtf8 = result;
+    g_cachedEncoding = g_textEncoding;
+    return result;
 }
 
 const char *ResolveJapaneseFont()
@@ -414,6 +427,9 @@ struct TouchState
 TouchState g_touch;
 int g_handedness = 1; // +1 right-handed (Esc right, Z left), -1 left-handed
 int g_cheatMove = 0;
+volatile int g_physicalMask = 0;
+volatile int g_touchActionMask = 0;
+volatile int g_portMenuPaused = 0;
 std::string g_patchLanguage;
 extern "C" int th095_android_combat_active();
 
@@ -540,6 +556,57 @@ Java_com_zun_th095_GameActivity_nativeSetCheatMove(JNIEnv *, jclass, jint enable
 extern "C" int th095_android_cheat_move()
 {
     return g_cheatMove;
+}
+
+extern "C" int th095_android_port_menu_paused()
+{
+    return g_portMenuPaused != 0;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeSetPhysicalAction(JNIEnv *, jclass,
+                                                        jint action, jint down)
+{
+    if (action < 0 || action >= 9) return;
+    const int bit = 1 << action;
+    if (down) g_physicalMask |= bit;
+    else g_physicalMask &= ~bit;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeSetTouchAction(JNIEnv *, jclass,
+                                                     jint action, jint down)
+{
+    if (action < 0 || action >= 9) return;
+    const int bit = 1 << action;
+    if (down) g_touchActionMask |= bit;
+    else g_touchActionMask &= ~bit;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeClearTouchActions(JNIEnv *, jclass)
+{
+    g_touchActionMask = 0;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeClearPhysicalInput(JNIEnv *, jclass)
+{
+    g_physicalMask = 0;
+    g_touch.fingers.clear();
+    g_touch.primary = -1;
+    g_touch.barDown = false;
+    g_touch.barId = 0;
+    g_touch.tapUntil = 0;
+    g_touch.escapePulse = 0;
+    g_touch.analogX = g_touch.analogY = 0.0f;
+    g_touch.analogActive = false;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeSetPortMenuPaused(JNIEnv *, jclass, jint paused)
+{
+    g_portMenuPaused = paused ? 1 : 0;
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -731,8 +798,49 @@ void FillKeyboard(BYTE *state, bool directInput)
         if (aim) state['X'] = 0x80;
         if (escape) state[VK_ESCAPE] = 0x80;
     }
+    // Physical keys are opt-in and injected by the Android port menu. ESC is
+    // handled in Java as a tap pulse / long-press menu trigger.
+    const int physical = g_physicalMask | g_touchActionMask;
+    if (directInput)
+    {
+        if (physical & (1 << 0)) state[DIK_UP] = 0x80;
+        if (physical & (1 << 1)) state[DIK_DOWN] = 0x80;
+        if (physical & (1 << 2)) state[DIK_LEFT] = 0x80;
+        if (physical & (1 << 3)) state[DIK_RIGHT] = 0x80;
+        if (physical & (1 << 4)) state[DIK_Z] = 0x80;
+        if (physical & (1 << 5)) state[DIK_X] = 0x80;
+        if (physical & (1 << 6)) state[DIK_LSHIFT] = 0x80;
+        if (physical & (1 << 8)) state[DIK_LCONTROL] = 0x80;
+    }
+    else
+    {
+        if (physical & (1 << 0)) state[VK_UP] = 0x80;
+        if (physical & (1 << 1)) state[VK_DOWN] = 0x80;
+        if (physical & (1 << 2)) state[VK_LEFT] = 0x80;
+        if (physical & (1 << 3)) state[VK_RIGHT] = 0x80;
+        if (physical & (1 << 4)) state['Z'] = 0x80;
+        if (physical & (1 << 5)) state['X'] = 0x80;
+        if (physical & (1 << 6)) state[VK_SHIFT] = 0x80;
+        if (physical & (1 << 8)) state[VK_CONTROL] = 0x80;
+    }
 }
 } // namespace
+
+extern "C" void th095_android_release_level_memory()
+{
+    // Called after PhotoGameTask deletion (every completed/aborted level).
+    // Drop per-frame text caches first, then ask bionic to purge free pages.
+    // mallopt(M_PURGE) exists from API 26; older Android versions simply skip.
+    g_cachedText.clear();
+    g_cachedUtf8.clear();
+    g_cachedEncoding = -1;
+    typedef int (*MalloptFn)(int, int);
+    static MalloptFn malloptFn = (MalloptFn)dlsym(RTLD_DEFAULT, "mallopt");
+    if (malloptFn != NULL)
+    {
+        malloptFn(-101 /* M_PURGE */, 0);
+    }
+}
 
 extern "C" SDL_Window *th08_linux_get_window() { return g_window; }
 
