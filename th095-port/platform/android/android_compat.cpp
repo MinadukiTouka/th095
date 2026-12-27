@@ -430,6 +430,7 @@ int g_cheatMove = 0;
 volatile int g_physicalMask = 0;
 volatile int g_touchActionMask = 0;
 volatile int g_portMenuPaused = 0;
+volatile int g_touchGesturesEnabled = 1;
 std::string g_patchLanguage;
 extern "C" int th095_android_combat_active();
 
@@ -609,6 +610,46 @@ Java_com_zun_th095_GameActivity_nativeSetPortMenuPaused(JNIEnv *, jclass, jint p
     g_portMenuPaused = paused ? 1 : 0;
 }
 
+static int ConvertTh15ActionMask(int mask)
+{
+    int out = 0;
+    if (mask & 0x00001) out |= 1 << 4;  // Shot -> Z/photo
+    if (mask & 0x00002) out |= 1 << 5;  // Bomb -> X/aim
+    if (mask & 0x00008) out |= 1 << 6;  // Focus -> Shift
+    if (mask & 0x00100) out |= 1 << 7;  // Pause -> Esc
+    if (mask & 0x00010) out |= 1 << 0;  // Up
+    if (mask & 0x00020) out |= 1 << 1;  // Down
+    if (mask & 0x00040) out |= 1 << 2;  // Left
+    if (mask & 0x00080) out |= 1 << 3;  // Right
+    if (mask & 0x80000) out |= 1 << 9;  // Confirm -> Enter
+    if (mask & 0x00200) out |= 1 << 8;  // Skip -> Ctrl
+    return out;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeSetHardwareActions(JNIEnv *, jclass, jint mask)
+{
+    g_physicalMask = ConvertTh15ActionMask(mask);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeSetOverlayActions(JNIEnv *, jclass, jint mask)
+{
+    g_touchActionMask = ConvertTh15ActionMask(mask);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zun_th095_GameActivity_nativeSetTouchGesturesEnabled(JNIEnv *, jclass, jint enabled)
+{
+    g_touchGesturesEnabled = enabled ? 1 : 0;
+}
+
+extern "C" JNIEXPORT void JNICALL
+ Java_com_zun_th095_GameActivity_nativeSetPortMenuActive(JNIEnv *, jclass, jboolean active)
+{
+    g_portMenuPaused = active ? 1 : 0;
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_com_zun_th095_GameActivity_nativeSetPatchLanguage(JNIEnv *env, jclass, jstring language)
 {
@@ -766,9 +807,9 @@ void FillKeyboard(BYTE *state, bool directInput)
     const bool combat = th095_android_combat_active() != 0;
     const bool tapFire = !combat &&
         static_cast<Sint32>(SDL_GetTicks() - g_touch.tapUntil) < 0;
-    const bool fire = g_touch.barDown || g_touch.fingers.size() >= 3 || tapFire;
-    const bool aim = g_touch.fingers.size() >= 2;
-    const bool escape = g_touch.escapePulse > 0;
+    bool fire = g_touch.barDown || g_touch.fingers.size() >= 3 || tapFire;
+    bool aim = g_touch.fingers.size() >= 2;
+    bool escape = g_touch.escapePulse > 0;
     if (g_touch.escapePulse > 0) --g_touch.escapePulse;
     bool left = false, right = false, up = false, down = false;
     if (g_touch.primary >= 0)
@@ -777,6 +818,11 @@ void FillKeyboard(BYTE *state, bool directInput)
         const float dy = (g_touch.lastY - g_touch.startY) * 480.0f;
         left = dx < -16.0f; right = dx > 16.0f;
         up = dy < -16.0f; down = dy > 16.0f;
+    }
+    if (!g_touchGesturesEnabled)
+    {
+        left = right = up = down = false;
+        fire = aim = escape = false;
     }
     if (directInput)
     {
@@ -810,7 +856,9 @@ void FillKeyboard(BYTE *state, bool directInput)
         if (physical & (1 << 4)) state[DIK_Z] = 0x80;
         if (physical & (1 << 5)) state[DIK_X] = 0x80;
         if (physical & (1 << 6)) state[DIK_LSHIFT] = 0x80;
+        if (physical & (1 << 7)) state[DIK_ESCAPE] = 0x80;
         if (physical & (1 << 8)) state[DIK_LCONTROL] = 0x80;
+        if (physical & (1 << 9)) state[DIK_RETURN] = 0x80;
     }
     else
     {
@@ -821,7 +869,9 @@ void FillKeyboard(BYTE *state, bool directInput)
         if (physical & (1 << 4)) state['Z'] = 0x80;
         if (physical & (1 << 5)) state['X'] = 0x80;
         if (physical & (1 << 6)) state[VK_SHIFT] = 0x80;
+        if (physical & (1 << 7)) state[VK_ESCAPE] = 0x80;
         if (physical & (1 << 8)) state[VK_CONTROL] = 0x80;
+        if (physical & (1 << 9)) state[VK_RETURN] = 0x80;
     }
 }
 } // namespace
