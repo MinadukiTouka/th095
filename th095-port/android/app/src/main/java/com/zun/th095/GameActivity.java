@@ -2,6 +2,8 @@ package com.zun.th095;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -20,6 +22,8 @@ import android.widget.Toast;
 
 import org.libsdl.app.SDLActivity;
 
+import java.util.Locale;
+
 /**
  * SDL2 game surface with the TH10-style control shell:
  *   - drag anywhere for relative movement (native gesture policy)
@@ -28,12 +32,17 @@ import org.libsdl.app.SDLActivity;
  *   - these two Java buttons send Escape as well
  *   - Back sends Escape
  */
-public class GameActivity extends SDLActivity {
+public class GameActivity extends SDLActivity implements PortMenu.Listener, TouchControls.Listener {
     private static native void nativeTapEsc();
     private static native void nativeSetHandedness(int leftHanded);
     private static native void nativeSetCheatMove(int enabled);
     private static native void nativeSetPatchLanguage(String patchLanguage);
     private static native void nativeSetTextEncoding(String encoding);
+    private static native void nativeSetPhysicalAction(int action, int down);
+    private static native void nativeClearPhysicalInput();
+    private static native void nativeSetPortMenuPaused(int paused);
+    private static native void nativeSetTouchAction(int action, int down);
+    private static native void nativeClearTouchActions();
 
     private static final String PREFS = "port";
     private static final String KEY_LEFT_HANDED = "th095_left_handed";
@@ -42,7 +51,23 @@ public class GameActivity extends SDLActivity {
     private static final String KEY_TEXT_ENCODING = "th095_text_encoding";
 
     private LinearLayout overlay;
+    private PortMenu portMenu;
+    private TouchControls touchControls;
     private boolean returningToLauncher;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        String code = base.getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getString("th095_ui_language", "system");
+        if (code == null || code.isEmpty() || code.equals("system")) {
+            super.attachBaseContext(base);
+            return;
+        }
+        Locale locale = new Locale(code);
+        Configuration configuration = new Configuration(base.getResources().getConfiguration());
+        configuration.setLocale(locale);
+        super.attachBaseContext(base.createConfigurationContext(configuration));
+    }
 
     @Override
     public void finish() {
@@ -59,11 +84,76 @@ public class GameActivity extends SDLActivity {
         super.finish();
     }
 
-    private void tapEsc() {
+    @Override
+    public void tapEsc() {
         try {
             nativeTapEsc();
         } catch (Throwable ignored) {
         }
+    }
+
+    @Override
+    public void setPhysicalAction(int action, boolean down) {
+        try {
+            nativeSetPhysicalAction(action, down ? 1 : 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    public void clearPhysicalInput() {
+        try {
+            nativeClearPhysicalInput();
+            nativeClearTouchActions();
+        } catch (Throwable ignored) {
+        }
+        if (touchControls != null) touchControls.clearHeldState();
+    }
+
+    @Override
+    public void setPortMenuPaused(boolean paused) {
+        try {
+            nativeSetPortMenuPaused(paused ? 1 : 0);
+        } catch (Throwable ignored) {
+        }
+        if (touchControls != null) touchControls.setPortMenuOpen(paused);
+    }
+
+    @Override
+    public void setTouchAction(int action, boolean down) {
+        try {
+            nativeSetTouchAction(action, down ? 1 : 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    public void clearTouchActions() {
+        try {
+            nativeClearTouchActions();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    public void openPortMenu() {
+        if (portMenu != null) portMenu.show();
+    }
+
+    @Override
+    public void beginTouchEditor() {
+        if (portMenu != null) portMenu.hideForEditor();
+        if (touchControls != null) touchControls.beginEdit();
+    }
+
+    @Override
+    public void touchButtonsChanged() {
+        if (touchControls != null) touchControls.refreshVisibility();
+    }
+
+    @Override
+    public void finishTouchEditor() {
+        if (portMenu != null) portMenu.showTouchPanel();
     }
 
     private void pushHandedness(boolean leftHanded) {
@@ -190,8 +280,22 @@ public class GameActivity extends SDLActivity {
         });
         overlay.addView(menu);
         overlay.addView(esc);
+        touchControls = new TouchControls(this, mLayout, this);
         mLayout.addView(overlay, overlayParams());
         overlay.bringToFront();
+        portMenu = new PortMenu(this, mLayout, overlay, this);
+        menu.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View view) {
+                portMenu.showFromTouch();
+                return true;
+            }
+        });
+        esc.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View view) {
+                portMenu.showFromTouch();
+                return true;
+            }
+        });
         pushHandedness(isLeftHanded());
     }
 
@@ -270,11 +374,21 @@ public class GameActivity extends SDLActivity {
 
     @Override
     public void onBackPressed() {
+        if (touchControls != null && touchControls.isEditing()) {
+            touchControls.endEdit(false);
+            return;
+        }
+        if (portMenu != null && portMenu.isOpen()) {
+            portMenu.hide();
+            return;
+        }
         tapEsc();
     }
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (touchControls != null && touchControls.handleKeyEvent(event)) return true;
+        if (portMenu != null && portMenu.handleKeyEvent(event)) return true;
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
             if (event.getAction() == KeyEvent.ACTION_UP) tapEsc();
             return true;
