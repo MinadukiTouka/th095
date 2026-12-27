@@ -306,7 +306,14 @@ Edit-Text (Join-Path $Output 'Main.cpp') {
     $new = @'
             if (d3dDeviceStatus == D3D_OK)
             {
-                if (th095_android_port_menu_paused())
+                const bool portMenuLoading =
+                    g_Supervisor.loadingScreenState == 1 ||
+                    g_Supervisor.loadingScreenState == 2 ||
+                    g_Supervisor.replayScanWorker.active != 0 ||
+                    g_Supervisor.secondaryReplayScanWorker.active != 0 ||
+                    (g_ActivePhotoGameTask != NULL &&
+                     g_ActivePhotoGameTask->gameplayLoadActive != 0);
+                if (th095_android_port_menu_paused() && !portMenuLoading)
                 {
                     g_GameWindow.lastTimestamp = g_GameWindow.GetTimestamp();
                     if (!g_portMenuPauseSound)
