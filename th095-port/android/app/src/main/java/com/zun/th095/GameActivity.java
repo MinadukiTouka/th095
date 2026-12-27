@@ -498,7 +498,7 @@ public class GameActivity extends SDLActivity {
         addMenuSpacer(panel, 4f);
         addMenuLabel(panel, t.portFooter, 9f, EGUI_WEAK, Gravity.CENTER, 0f);
         addMenuSpacer(panel, 8f);
-        addMenuLabel(panel, "v1.2.0 (release)", 9f, EGUI_WEAK, Gravity.CENTER, 0f);
+        addMenuLabel(panel, "v1.1.2 (release)", 9f, EGUI_WEAK, Gravity.CENTER, 0f);
     }
 
     private void populateHardwareMenu(LinearLayout panel, UiText t) {
