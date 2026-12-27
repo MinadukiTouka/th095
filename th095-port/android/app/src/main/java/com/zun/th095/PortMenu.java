@@ -341,14 +341,15 @@ public final class PortMenu {
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
-        int margin = dp(20);
-        scroll.setPadding(margin, margin, margin, margin);
+        int screenWidth = activity.getResources().getDisplayMetrics().widthPixels;
+        int side = Math.max(dp(12), (screenWidth - dp(300)) / 2);
+        scroll.setPadding(side, dp(14), side, dp(14));
         root.addView(scroll, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         panel = new LinearLayout(activity);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(18), dp(16), dp(18), dp(16));
+        panel.setPadding(dp(12), dp(10), dp(12), dp(10));
         panel.setBackground(card());
         scroll.addView(panel, new ScrollView.LayoutParams(
             ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
@@ -365,11 +366,11 @@ public final class PortMenu {
         showingPhysical = false;
         showingTouch = false;
         capturingAction = -1;
-        addTitle(activity.getString(R.string.port_menu_title), 22f);
-        addLabel(activity.getString(R.string.port_menu_paused), 12f, 0xff9a9aa8);
+        addTitle(activity.getString(R.string.port_menu_title), 18f);
+        addLabel(activity.getString(R.string.port_menu_paused), 11f, 0xff9a9aa8);
 
         Button resume = makeButton(activity.getString(R.string.port_menu_resume));
-        resume.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+        resume.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         resume.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { hide(); }
         });
@@ -391,11 +392,11 @@ public final class PortMenu {
         addView(enable);
         addLabel(activity.getString(R.string.port_menu_physical_desc), 11f, 0xff8f8f9c);
 
-        addSpacer(10);
+        addSpacer(6);
         addLabel(activity.getString(R.string.port_menu_controller_format,
-            controllerName()), 12f, 0xff9a9aa8);
+            controllerName()), 11f, 0xff9a9aa8);
         addLabel(activity.getString(R.string.port_menu_version_format,
-            BuildConfig.VERSION_NAME), 11f, 0xff777783);
+            BuildConfig.VERSION_NAME), 10f, 0xff777783);
     }
 
     private void showTouchPanelInternal() {
@@ -404,8 +405,8 @@ public final class PortMenu {
         showingTouch = true;
         showingPhysical = false;
         capturingAction = -1;
-        addTitle(activity.getString(R.string.port_menu_touch_title), 20f);
-        addLabel(activity.getString(R.string.port_menu_touch_desc), 12f, 0xff9a9aa8);
+        addTitle(activity.getString(R.string.port_menu_touch_title), 17f);
+        addLabel(activity.getString(R.string.port_menu_touch_desc), 11f, 0xff9a9aa8);
         CheckBox enable = makeTouchEnableBox();
         addView(enable);
         Button edit = makeButton(activity.getString(R.string.port_menu_touch_edit));
@@ -425,13 +426,13 @@ public final class PortMenu {
         clearPanel();
         showingPhysical = true;
         showingTouch = false;
-        addTitle(activity.getString(R.string.port_menu_physical_title), 20f);
+        addTitle(activity.getString(R.string.port_menu_physical_title), 17f);
         addLabel(capturingAction >= 0
             ? activity.getString(R.string.port_menu_capture_title)
-            : activity.getString(R.string.port_menu_physical_desc), 12f,
+            : activity.getString(R.string.port_menu_physical_desc), 11f,
             capturingAction >= 0 ? 0xffffcc66 : 0xff9a9aa8);
         if (capturingAction >= 0) {
-            addLabel(activity.getString(R.string.port_menu_capture_hint), 11f, 0xff8f8f9c);
+            addLabel(activity.getString(R.string.port_menu_capture_hint), 10f, 0xff8f8f9c);
         }
 
         CheckBox enable = makeEnableBox();
@@ -477,7 +478,7 @@ public final class PortMenu {
         CheckBox box = new CheckBox(activity);
         box.setText(R.string.port_menu_enable_physical);
         box.setTextColor(0xffeeeeee);
-        box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
         box.setChecked(physicalEnabled);
         box.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -498,7 +499,7 @@ public final class PortMenu {
         CheckBox box = new CheckBox(activity);
         box.setText(R.string.port_menu_enable_touch);
         box.setTextColor(0xffeeeeee);
-        box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
         box.setChecked(touchEnabled);
         box.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -517,7 +518,7 @@ public final class PortMenu {
         Button button = new Button(activity);
         button.setText(text);
         button.setAllCaps(false);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         button.setTextColor(0xffeeeeee);
         button.setBackground(cardButton());
         button.setPadding(dp(10), 0, dp(10), 0);
@@ -531,8 +532,8 @@ public final class PortMenu {
 
     private void addButton(Button button) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
-        params.topMargin = dp(6);
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(36));
+        params.topMargin = dp(4);
         panel.addView(button, params);
     }
 
