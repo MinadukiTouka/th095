@@ -286,4 +286,74 @@ Edit-Text (Join-Path $Output 'Background.cpp') {
     [regex]::Replace($text, $block, $replacement, 1)
 }
 
+# 10. Android port menu: keep the game loop and its audio paused while the
+#     Java overlay is open. The last rendered frame stays behind the dim menu.
+#     Reset the timestamp every paused iteration so resuming does not jump.
+Edit-Text (Join-Path $Output 'Main.cpp') {
+    param($text)
+    $signature = 'int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR pCmdLine, int nCmdShow)'
+    if (-not $text.Contains($signature)) { throw 'WinMain signature not found' }
+    if (-not $text.Contains('g_portMenuPauseSound')) {
+        $prefix = 'extern "C" int th095_android_port_menu_paused();' + "`n" +
+            'static int g_portMenuPauseSound = 0;' + "`n`n"
+        $text = $text.Replace($signature, $prefix + $signature)
+    }
+    $old = @'
+            if (d3dDeviceStatus == D3D_OK)
+            {
+                renderResult = g_GameWindow.Render();
+'@ -replace "`r`n", "`n"
+    $new = @'
+            if (d3dDeviceStatus == D3D_OK)
+            {
+                if (th095_android_port_menu_paused())
+                {
+                    g_GameWindow.lastTimestamp = g_GameWindow.GetTimestamp();
+                    if (!g_portMenuPauseSound)
+                    {
+                        g_SoundPlayer.Pause();
+                        g_portMenuPauseSound = 1;
+                    }
+                    Sleep(8);
+                    continue;
+                }
+                if (g_portMenuPauseSound)
+                {
+                    g_SoundPlayer.UnPause();
+                    g_portMenuPauseSound = 0;
+                }
+                renderResult = g_GameWindow.Render();
+'@ -replace "`r`n", "`n"
+    if (-not $text.Contains($old)) { throw 'WinMain render-loop anchor not found' }
+    $text.Replace($old, $new)
+}
+
+# 11. End-of-level memory release: PhotoGameTask::Destroy is the single exit
+#     point for every completed, aborted, retried or replayed level. After the
+#     existing manager destructors and delete task, drop the per-frame text
+#     decode cache and let bionic purge free pages (API 26+, runtime probed).
+Edit-Text (Join-Path $Output 'PhotoGameTask.cpp') {
+    param($text)
+    if (-not $text.Contains('th095_android_release_level_memory')) {
+        $signature = 'void PhotoGameTask::Destroy()'
+        if (-not $text.Contains($signature)) { throw 'PhotoGameTask::Destroy not found' }
+        $text = $text.Replace($signature,
+            'extern "C" void th095_android_release_level_memory();' + "`n`n" + $signature)
+    }
+    $old = "        delete task;`n        task = NULL;"
+    if (-not $text.Contains($old)) { throw 'PhotoGameTask delete anchor not found' }
+    $text.Replace($old,
+        "        delete task;`n        task = NULL;`n        th095_android_release_level_memory();")
+}
+
+# 12. Math hot-path cleanup: the diagonal speed factor is cos(pi/4). It only
+#     depends on a compile-time constant, so keep the exact f32 value instead
+#     of calling libm cos twice for every SHT load.
+Edit-Text (Join-Path $Output 'PhotoGame.cpp') {
+    param($text)
+    $old = 'static_cast<f32>(cos(0.7853982f))'
+    if (-not $text.Contains($old)) { throw 'diagonal cos anchor not found' }
+    $text.Replace($old, '0.70710678f')
+}
+
 Write-Host "prepared $Output"
